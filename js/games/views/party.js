@@ -353,19 +353,21 @@ export const hitsterView = standard(({ keep, api }) => {
       : state.phase === 'challenge' ? `Liegt ${name(active)} richtig?` : '🎵 Wann ist dieses Lied erschienen?'));
     for (const id of state.order) {
       const line = state.lines[id];
-      const nodes = [el('span', 'who', `${name(id)}${id === me ? ' (du)' : ''}`)];
+      const nodes = [];
+      // Bei langen Zeitleisten nur noch Symbole, damit alles nebeneinander passt
+      const tight = line.length >= 4;
       for (let i = 0; i <= line.length; i++) {
         if (placing && id === me) {
-          nodes.push(btn('⤵ hier', () => send({ type: 'place', i, title: songTitle.value, artist: songArtist.value }), 'slot-btn'));
+          nodes.push(btn(tight ? '⤵' : '⤵ hier', () => send({ type: 'place', i, title: songTitle.value, artist: songArtist.value }), 'slot-btn'));
         } else if (state.phase === 'challenge' && id === active) {
           const call = state.calls.find((c) => c.i === i);
           if (i === state.pick) nodes.push(el('span', 'year mystery', '🎵 ?'));
           else if (call) nodes.push(el('span', 'year chip', `🪙 ${name(call.id)}`));
-          else if (judging) nodes.push(btn('🪙 Hitster!', () => send({ type: 'hitster', i }), 'slot-btn'));
+          else if (judging) nodes.push(btn(tight ? '🪙' : '🪙 Hitster!', () => send({ type: 'hitster', i }), 'slot-btn'));
         }
         if (i < line.length) nodes.push(songCard(line[i]));
       }
-      stage.append(row('group', ...nodes));
+      stage.append(row('group timeline', el('span', 'who', `${name(id)}${id === me ? ' (du)' : ''}`), row('line', ...nodes)));
     }
     if (judging) button('👍 Passt so', { type: 'pass' }, 'primary');
     if (placing) {
