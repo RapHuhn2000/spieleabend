@@ -310,3 +310,24 @@ button.bigcard { cursor: pointer; }
 .timeline .songcard .art { width: 100%; height: auto; aspect-ratio: 1; }
 .timeline .songcard figcaption { font-size: clamp(.7rem, 2.6vw, 1rem); }
 .timeline .line > :not(.songcard) { flex: 0 0 auto; min-width: 24px; padding-left: 4px; padding-right: 4px; white-space: nowrap; }
+
+/* Phase 10 */
+.pcard.p10 { overflow: hidden; }
+.pcard.p10.special span { font-size: 9px; font-weight: 800; letter-spacing: -.01em; }
+.withaside { display: flex; flex-wrap: wrap; gap: 14px; width: 100%; align-items: flex-start; justify-content: center; }
+.board { flex: 1 1 280px; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.phasecard { flex: 0 0 158px; padding: 8px; border-radius: 12px; background: #fff; color: #15101f; box-shadow: 0 6px 16px #0007; }
+.phasecard .title { display: block; text-align: center; margin-bottom: 4px; }
+.phasecard ol { list-style: none; margin: 0; padding: 0; }
+.phasecard li { display: flex; align-items: center; gap: 6px; padding: 2px 4px; border-radius: 6px; font-size: .74rem; line-height: 1.25; }
+.phasecard li i { flex: 0 0 18px; font-style: normal; font-weight: 800; text-align: center; }
+.phasecard li span { flex: 1; }
+.phasecard li em { font-style: normal; }
+.phasecard li.done { opacity: .5; }
+.phasecard li.now { background: var(--accent); color: #fff; font-weight: 800; }
+.phasecard small { display: block; text-align: center; margin-top: 4px; font-weight: 800; color: #178a4a; }
+.sortable .pcard { touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
+.sortable .pcard.dragging { z-index: 5; cursor: grabbing; transition: none; scale: 1.12; box-shadow: 0 12px 24px #000a; }
+.board .pcard.p10 { width: 44px; height: 68px; font-size: 20px; }
+.board .pcard.p10.special span { font-size: 7.5px; }
+.board .hand { gap: 4px; }

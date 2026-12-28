@@ -16,7 +16,7 @@ const act = (node, onClick) => {
 };
 
 function p10Card(card, { onClick, selected } = {}) {
-  const node = el(onClick ? 'button' : 'div', `pcard ${selected ? 'selected' : ''}`);
+  const node = el(onClick ? 'button' : 'div', `pcard p10 ${card?.wild || card?.skip ? 'special' : ''} ${selected ? 'selected' : ''}`);
   if (onClick) act(node, onClick);
   if (!card) { node.classList.add('back'); node.textContent = '✦'; return node; }
   node.append(el('b', '', card.wild ? '★' : card.skip ? '⊘' : String(card.n)), el('span', '', card.wild ? 'Joker' : card.skip ? 'Aussetzen' : ''));
@@ -24,28 +24,127 @@ function p10Card(card, { onClick, selected } = {}) {
   return node;
 }
 
+/** Phasenkarte wie in der Schachtel: eigene Phase hervorgehoben, dazu wo die anderen stehen. */
+function phaseCard({ state, me, players }) {
+  const card = el('div', 'phasecard');
+  card.append(el('b', 'title', 'Phasen'));
+  const list = el('ol');
+  const own = state.phaseOf[me];
+  for (let p = 1; p <= state.goal; p++) {
+    const item = el('li', p === own ? 'now' : own > p ? 'done' : '');
+    if (p === own) item.setAttribute('aria-current', 'step');
+    const who = players.filter((pl) => state.phaseOf[pl.id] === p && pl.id !== me).map((pl) => pl.avatar).join('');
+    item.append(el('i', '', own > p ? '✓' : String(p)), el('span', '', p10.phaseText(p)), el('em', '', who));
+    list.append(item);
+  }
+  card.append(list);
+  if (state.laid[me]) card.append(el('small', '', '✓ Diese Runde ausgelegt'));
+  return card;
+}
+
+/**
+ * Eigene Reihenfolge der Handkarten, nur auf diesem Gerät. Züge nennen weiter die Stelle im
+ * Spielstand; gemerkt wird, welche Karte wo liegen soll. Neue Karten kommen rechts dazu.
+ */
+function handOrder() {
+  let wanted = [];
+  const key = (card) => JSON.stringify(card);
+  return {
+    sort(hand) {
+      const free = new Set(hand.keys());
+      const order = [];
+      for (const k of wanted) {
+        const i = [...free].find((n) => key(hand[n]) === k);
+        if (i !== undefined) { order.push(i); free.delete(i); }
+      }
+      order.push(...free);
+      wanted = order.map((i) => key(hand[i]));
+      return order;
+    },
+    move(from, to) { wanted.splice(to, 0, ...wanted.splice(from, 1)); },
+  };
+}
+
+/** Karte mit Finger oder Maus nach links und rechts ziehen. Kurzes Antippen bleibt ein Klick. */
+function draggable(node, hand, onDrop) {
+  let dragged = false;
+  node.addEventListener('pointerdown', (start) => {
+    if (start.button > 0) return;
+    dragged = false;
+    const move = (event) => {
+      if (event.pointerId !== start.pointerId) return;
+      const dx = event.clientX - start.clientX;
+      const dy = event.clientY - start.clientY;
+      if (!dragged && Math.hypot(dx, dy) < 8) return;
+      dragged = true;
+      node.classList.add('dragging');
+      node.style.translate = `${dx}px ${dy}px`;
+    };
+    const stop = (event) => {
+      if (event.pointerId !== start.pointerId) return;
+      removeEventListener('pointermove', move);
+      removeEventListener('pointerup', stop);
+      removeEventListener('pointercancel', stop);
+      node.classList.remove('dragging');
+      node.style.translate = '';
+      if (!dragged || event.type === 'pointercancel' || !node.isConnected) return;
+      // Ziel ist die Karte, die der Loslassstelle am nächsten liegt (auch bei zwei Reihen)
+      const spots = [...hand.children].map((child) => {
+        const box = child.getBoundingClientRect();
+        return Math.hypot(event.clientX - (box.left + box.width / 2), event.clientY - (box.top + box.height / 2));
+      });
+      onDrop(spots.indexOf(Math.min(...spots)));
+    };
+    addEventListener('pointermove', move);
+    addEventListener('pointerup', stop);
+    addEventListener('pointercancel', stop);
+  });
+  // Nach dem Ziehen darf der Klick die Karte nicht auswählen
+  node.addEventListener('click', (event) => { if (dragged) { event.stopImmediatePropagation(); dragged = false; } }, true);
+  const tap = node.onclick;
+  if (tap) node.onclick = () => { if (!dragged) tap(); dragged = false; };
+}
+
 /** Ablage-Spiele: ziehen, auslegen, Karte antippen und dann abwerfen oder anlegen. */
-function meldView({ face, extra, accepts, canLay }) {
+function meldView({ face, extra, accepts, canLay, aside }) {
   return standard((parts) => {
     let chosen = null;
     let ctx = null;
+    const order = handOrder();
     const draw = () => {
       const { state, mine, name, send } = ctx;
       const { stage, keep } = parts;
       stage.replaceChildren();
       keep.replaceChildren();
-      stage.append(row('cards', face(null, mine && !state.drawn ? { onClick: () => send({ type: 'draw', from: 'stack' }) } : {}),
+      // Mit Seitenkarte liegt alles Spielbare rechts daneben
+      let board = stage;
+      if (aside) {
+        board = el('div', 'board');
+        stage.append(row('withaside', aside(ctx), board));
+      }
+      board.append(row('cards', face(null, mine && !state.drawn ? { onClick: () => send({ type: 'draw', from: 'stack' }) } : {}),
         state.top ? face(state.top, mine && !state.drawn ? { onClick: () => send({ type: 'draw', from: 'pile' }) } : {}) : el('div', 'pcard empty')));
       state.groups.forEach((group, i) => {
         const fits = mine && state.drawn && chosen !== null && state.hand[chosen] && canLay(ctx) && accepts(group, state.hand[chosen]);
         const line = row(`group ${fits ? 'fits' : ''}`, el('span', 'who', name(group.owner)), ...group.cards.map((c) => face(c)));
         if (fits) line.onclick = () => send({ type: 'add', i: chosen, group: i });
-        stage.append(line);
+        board.append(line);
       });
-      stage.append(row('hand', ...state.hand.map((card, i) => face(card, {
-        selected: chosen === i,
-        onClick: mine && state.drawn ? () => { chosen = chosen === i ? null : i; draw(); } : undefined,
-      }))));
+      const hand = row('hand sortable');
+      order.sort(state.hand).forEach((i, place) => {
+        const node = face(state.hand[i], {
+          selected: chosen === i,
+          onClick: mine && state.drawn ? () => { chosen = chosen === i ? null : i; draw(); } : undefined,
+        });
+        draggable(node, hand, (to) => {
+          order.move(place, to);
+          // Die Auswahl gilt der Karte, nicht dem Platz, und bleibt deshalb stehen
+          draw();
+        });
+        hand.append(node);
+      });
+      board.append(hand);
+      if (state.hand.length > 1) keep.append(el('p', 'caption', '↔ Karten ziehen zum Sortieren'));
       const hint = !mine ? '' : !state.drawn ? 'Zieh vom Stapel oder von der Ablage.' : chosen === null ? 'Karte antippen: abwerfen oder anlegen.' : 'Gruppe antippen zum Anlegen oder abwerfen.';
       if (hint) keep.append(el('p', 'goal', hint));
       if (mine && state.drawn && chosen !== null) keep.append(act(el('button', 'btn primary', 'Abwerfen'), () => send({ type: 'discard', i: chosen })));
@@ -63,8 +162,8 @@ export const phaseView = meldView({
   face: p10Card,
   accepts: p10.accepts,
   canLay: ({ state, me }) => !!state.laid[me],
-  extra: ({ state, me, mine, button, controls }) => {
-    if (state.phaseOf[me]) controls.append(el('p', 'goal', `Deine Phase ${Math.min(state.phaseOf[me], 10)}: ${p10.phaseText(Math.min(state.phaseOf[me], 10))}`));
+  aside: phaseCard,
+  extra: ({ state, me, mine, button }) => {
     if (mine && state.drawn && !state.laid[me] && p10.find(state.hand, p10.need(state, me))) button('✨ Phase auslegen', { type: 'lay' }, 'primary big');
   },
 });
