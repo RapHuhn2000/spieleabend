@@ -437,3 +437,7 @@ button.uno:not(.back):hover:not(:disabled) { transform: translateY(-14px) rotate
 @media (prefers-reduced-motion: reduce) {
   .status.mine ~ .stage .hand > *, .played.winner .pcard, .showcase, .showcase-box, .showcase-cards > * { animation: none !important; }
 }
+.droptarget { outline: 4px dashed #ffc53d; outline-offset: 4px; border-radius: 13px; }
+.sortable .pcard.droptarget { translate: 0 -14px; }
+/* Gezogene Karte liegt über allem, auch über der Phasenkarte */
+.sortable .pcard.dragging { z-index: 30; animation: none !important; pointer-events: none; }

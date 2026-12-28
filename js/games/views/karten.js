@@ -75,42 +75,72 @@ function handOrder() {
   };
 }
 
-/** Karte mit Finger oder Maus nach links und rechts ziehen. Kurzes Antippen bleibt ein Klick. */
-function draggable(node, hand, onDrop) {
+/**
+ * Karte mit Finger oder Maus ziehen: auf die Ablage, an eine Gruppe oder innerhalb der Hand.
+ * Kurzes Antippen bleibt ein Klick. targets() -> [{ node, drop() }]
+ */
+function draggable(node, hand, { start: begin, end, sort, targets }) {
   let dragged = false;
-  node.addEventListener('pointerdown', (start) => {
-    if (start.button > 0) return;
+  const near = (box, x, y, pad) => x >= box.left - pad && x <= box.right + pad && y >= box.top - pad && y <= box.bottom + pad;
+  // Die Handkarte, die der Loslassstelle am nächsten liegt (auch bei zwei Reihen)
+  const slot = (x, y) => {
+    const spots = [...hand.children].map((child) => {
+      const box = child.getBoundingClientRect();
+      // die gezogene Karte zählt mit ihrem alten Platz
+      const [sx, sy] = child === node ? child.style.translate.split(' ').map((v) => parseFloat(v) || 0).concat(0) : [0, 0];
+      return Math.hypot(x - (box.left - sx + box.width / 2), y - (box.top - sy + box.height / 2));
+    });
+    return spots.indexOf(Math.min(...spots));
+  };
+  node.addEventListener('pointerdown', (first) => {
+    if (first.button > 0) return;
     dragged = false;
+    let marked = null;
+    const mark = (next) => {
+      marked?.classList.remove('droptarget');
+      marked = next;
+      marked?.classList.add('droptarget');
+    };
+    const aim = (event) => targets().find((t) => near(t.node.getBoundingClientRect(), event.clientX, event.clientY, 18));
     const move = (event) => {
-      if (event.pointerId !== start.pointerId) return;
-      const dx = event.clientX - start.clientX;
-      const dy = event.clientY - start.clientY;
-      if (!dragged && Math.hypot(dx, dy) < 8) return;
-      dragged = true;
-      node.classList.add('dragging');
+      if (event.pointerId !== first.pointerId) return;
+      const dx = event.clientX - first.clientX;
+      const dy = event.clientY - first.clientY;
+      if (!dragged) {
+        if (Math.hypot(dx, dy) < 8) return;
+        dragged = true;
+        node.classList.add('dragging');
+        begin();
+      }
       node.style.translate = `${dx}px ${dy}px`;
+      const target = aim(event);
+      const inHand = near(hand.getBoundingClientRect(), event.clientX, event.clientY, 50);
+      const over = target?.node ?? (inHand ? hand.children[slot(event.clientX, event.clientY)] : null);
+      mark(over === node ? null : over);
     };
     const stop = (event) => {
-      if (event.pointerId !== start.pointerId) return;
+      if (event.pointerId !== first.pointerId) return;
       removeEventListener('pointermove', move);
       removeEventListener('pointerup', stop);
       removeEventListener('pointercancel', stop);
-      const release = () => { node.classList.remove('dragging'); node.style.translate = ''; };
-      if (!dragged || event.type === 'pointercancel' || !node.isConnected) { release(); return; }
-      // Ziel ist die Karte, die der Loslassstelle am nächsten liegt (auch bei zwei Reihen)
-      const spots = [...hand.children].map((child) => {
-        const box = child.getBoundingClientRect();
-        return Math.hypot(event.clientX - (box.left + box.width / 2), event.clientY - (box.top + box.height / 2));
+      mark(null);
+      if (!dragged) return;
+      const done = event.type === 'pointerup';
+      const target = done ? aim(event) : null;
+      const place = done && !target && near(hand.getBoundingClientRect(), event.clientX, event.clientY, 50)
+        ? slot(event.clientX, event.clientY) : null;
+      end(() => {
+        if (target) target.drop();
+        else if (place !== null) sort(place);
+        node.classList.remove('dragging');
+        node.style.translate = '';
       });
-      onDrop(spots.indexOf(Math.min(...spots)));
-      release();
     };
     addEventListener('pointermove', move);
     addEventListener('pointerup', stop);
     addEventListener('pointercancel', stop);
   });
   // Nach dem Ziehen darf der Klick die Karte nicht auswählen
-  node.addEventListener('click', (event) => { if (dragged) { event.stopImmediatePropagation(); dragged = false; } }, true);
   const tap = node.onclick;
   if (tap) node.onclick = () => { if (!dragged) tap(); dragged = false; };
 }
@@ -121,6 +151,10 @@ function meldView({ face, extra, accepts, canLay, aside }) {
     let chosen = null;
     let ctx = null;
     const order = handOrder();
+    // Solange eine Karte in der Luft ist, wird nicht neu gezeichnet
+    let dragging = false;
+    let paint = null;
+    let targets = [];
     // Bewegung auch beim Auswählen und Sortieren, also ohne neuen Spielstand
     const moving = motion(parts.stage);
     const redraw = () => { moving.capture(); draw(); moving.play(); };
@@ -130,6 +164,7 @@ function meldView({ face, extra, accepts, canLay, aside }) {
       const { stage, keep } = parts;
       stage.replaceChildren();
       keep.replaceChildren();
+      targets = [];
       // Mit Seitenkarte liegt alles Spielbare rechts daneben
       let board = stage;
       if (aside) {
@@ -144,6 +179,8 @@ function meldView({ face, extra, accepts, canLay, aside }) {
         const fits = mine && state.drawn && chosen !== null && state.hand[chosen] && canLay(ctx) && accepts(group, state.hand[chosen]);
         const line = row(`group ${fits ? 'fits' : ''}`, el('span', 'who', name(group.owner)), ...group.cards.map((c) => face(c)));
         if (fits) line.onclick = () => send({ type: 'add', i: chosen, group: i });
+        // Ziel zum Hinziehen: passt die Karte, wird sie angelegt
+        targets.push({ node: line, add: (card) => (canLay(ctx) && accepts(group, card) ? { type: 'add', group: i } : null) });
         board.append(line);
       });
       const hand = row('hand sortable');
@@ -154,20 +191,36 @@ function meldView({ face, extra, accepts, canLay, aside }) {
         });
         // Eine gerade gezogene Karte fliegt vom Stapel in die Hand
         if (known && state.hand.length === known.length + 1 && i === state.hand.length - 1) node.dataset.from = '.stack';
-        draggable(node, hand, (to) => {
-          order.move(place, to);
-          // Die Auswahl gilt der Karte, nicht dem Platz, und bleibt deshalb stehen
-          redraw();
+        draggable(node, hand, {
+          start: () => { dragging = true; },
+          end: (act) => {
+            dragging = false;
+            act();
+            // Was währenddessen passiert ist, jetzt nachholen
+            paint.flush?.();
+          },
+          sort: (to) => {
+            order.move(place, to);
+            // Die Auswahl gilt der Karte, nicht dem Platz, und bleibt deshalb stehen
+            redraw();
+          },
+          targets: () => (mine && state.drawn ? targets.flatMap((t) => {
+            const action = t.add(state.hand[i]);
+            return action ? [{ node: t.node, drop: () => send({ ...action, i }) }] : [];
+          }) : []),
         });
         hand.append(node);
       });
       stage.append(hand);
-      if (state.hand.length > 1) keep.append(el('p', 'caption', '↔ Karten ziehen zum Sortieren'));
+      // Die Ablage ist immer Ziel zum Abwerfen
+      const pile = stage.querySelector('.piles').children[1];
+      targets.push({ node: pile, add: () => ({ type: 'discard' }) });
+      if (state.hand.length > 1) keep.append(el('p', 'caption', mine && state.drawn ? 'Karte auf die Ablage oder an eine Gruppe ziehen' : '↔ Karten ziehen zum Sortieren'));
       const hint = !mine ? '' : !state.drawn ? 'Zieh vom Stapel oder von der Ablage.' : chosen === null ? 'Karte antippen: abwerfen oder anlegen.' : 'Gruppe antippen zum Anlegen oder abwerfen.';
       if (hint) keep.append(el('p', 'goal', hint));
       if (mine && state.drawn && chosen !== null) keep.append(act(el('button', 'btn primary', 'Abwerfen'), () => send({ type: 'discard', i: chosen })));
     };
-    const paint = (data) => {
+    paint = (data) => {
       ctx = data;
       chosen = null;
       draw();
@@ -176,6 +229,7 @@ function meldView({ face, extra, accepts, canLay, aside }) {
     };
     // Auflösung am Rundenende mit den Karten dieses Spiels
     paint.face = (card) => face(card);
+    paint.busy = () => dragging;
     return paint;
   });
 }

@@ -76,7 +76,17 @@ export function standard(build) {
     let wasOver = null;
     let wasMine = false;
 
+    let pending = null;
+    paint.flush = () => {
+      const data = pending;
+      pending = null;
+      if (data) update(data);
+    };
+
     function update(data) {
+      // Die Ansicht kann das Neuzeichnen kurz aufhalten (z. B. beim Ziehen einer Karte)
+      if (paint.busy?.()) { pending = data; return; }
+      pending = null;
       const key = JSON.stringify([data.state, data.actors, data.players.map((p) => [p.id, p.name, p.online])]);
       if (key === last) return;
       last = key;
