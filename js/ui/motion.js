@@ -54,6 +54,18 @@ export function motion(root) {
       node.animate([{ translate: `0 ${-drop - 20}px` }, { translate: '0 0' }], { duration: 520, easing: 'cubic-bezier(.5, .05, .65, 1.25)' });
       return;
     }
+    // data-from nennt, woher ein neues Stück kommt (z. B. vom Stapel): hinfliegen und umdrehen
+    const source = node.dataset?.from && root.querySelector(node.dataset.from);
+    if (source) {
+      const from = source.getBoundingClientRect();
+      const to = node.getBoundingClientRect();
+      node.animate([
+        { translate: `${from.left - to.left}px ${from.top - to.top}px`, transform: 'rotateY(180deg)', zIndex: 6 },
+        { scale: 1.25, offset: 0.55, zIndex: 6 },
+        { translate: '0 0', transform: 'rotateY(0deg)', scale: 1, zIndex: 6 },
+      ], { duration: 620, easing: EASE });
+      return;
+    }
     const lift = node instanceof SVGElement ? 0 : 34;
     node.animate([
       { opacity: 0, scale: 0.35, translate: `0 ${lift}px`, rotate: lift ? '-8deg' : '0deg' },

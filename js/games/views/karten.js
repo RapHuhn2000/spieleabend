@@ -1,5 +1,6 @@
 // Ansichten: Phase 10, Rommé, Poker.
 import { el, playingCard, standard } from './kit.js';
+import { motion } from '../../ui/motion.js';
 import { phase10 as p10, romme as rm, poker as pk } from '../logic/karten.js';
 
 const PFARBEN = ['#d0213b', '#1f6fd1', '#178a4a', '#c78100'];
@@ -16,11 +17,20 @@ const act = (node, onClick) => {
 };
 
 function p10Card(card, { onClick, selected } = {}) {
-  const node = el(onClick ? 'button' : 'div', `pcard p10 ${card?.wild || card?.skip ? 'special' : ''} ${selected ? 'selected' : ''}`);
+  const node = el(onClick ? 'button' : 'div', `pcard p10 ${selected ? 'selected' : ''}`);
   if (onClick) act(node, onClick);
-  if (!card) { node.classList.add('back'); node.textContent = '✦'; return node; }
-  node.append(el('b', '', card.wild ? '★' : card.skip ? '⊘' : String(card.n)), el('span', '', card.wild ? 'Joker' : card.skip ? 'Aussetzen' : ''));
-  node.style.color = card.n ? PFARBEN[card.c] : '#6b3fb5';
+  if (!card) {
+    node.classList.add('back');
+    node.append(el('b', '', '10'), el('span', '', 'Phase'));
+    node.setAttribute('aria-label', 'Stapel');
+    return node;
+  }
+  const sign = card.wild ? '★' : card.skip ? '⊘' : String(card.n);
+  const label = card.wild ? 'Joker' : card.skip ? 'Aussetzen' : '';
+  node.classList.add(card.wild ? 'wild' : card.skip ? 'skip' : `c${card.c}`);
+  node.dataset.k = card.wild ? 'wild' : card.skip ? 'skip' : String(card.c);
+  node.append(el('i', 'corner', sign), el('b', '', sign), el('span', '', label), el('i', 'corner end', sign));
+  node.setAttribute('aria-label', label || `${['Rot', 'Blau', 'Grün', 'Gelb'][card.c]} ${sign}`);
   return node;
 }
 
@@ -85,15 +95,15 @@ function draggable(node, hand, onDrop) {
       removeEventListener('pointermove', move);
       removeEventListener('pointerup', stop);
       removeEventListener('pointercancel', stop);
-      node.classList.remove('dragging');
-      node.style.translate = '';
-      if (!dragged || event.type === 'pointercancel' || !node.isConnected) return;
+      const release = () => { node.classList.remove('dragging'); node.style.translate = ''; };
+      if (!dragged || event.type === 'pointercancel' || !node.isConnected) { release(); return; }
       // Ziel ist die Karte, die der Loslassstelle am nächsten liegt (auch bei zwei Reihen)
       const spots = [...hand.children].map((child) => {
         const box = child.getBoundingClientRect();
         return Math.hypot(event.clientX - (box.left + box.width / 2), event.clientY - (box.top + box.height / 2));
       });
       onDrop(spots.indexOf(Math.min(...spots)));
+      release();
     };
     addEventListener('pointermove', move);
     addEventListener('pointerup', stop);
@@ -111,6 +121,10 @@ function meldView({ face, extra, accepts, canLay, aside }) {
     let chosen = null;
     let ctx = null;
     const order = handOrder();
+    // Bewegung auch beim Auswählen und Sortieren, also ohne neuen Spielstand
+    const moving = motion(parts.stage);
+    const redraw = () => { moving.capture(); draw(); moving.play(); };
+    let known = null;
     const draw = () => {
       const { state, mine, name, send } = ctx;
       const { stage, keep } = parts;
@@ -122,7 +136,9 @@ function meldView({ face, extra, accepts, canLay, aside }) {
         board = el('div', 'board');
         stage.append(row('withaside', aside(ctx), board));
       }
-      board.append(row('cards', face(null, mine && !state.drawn ? { onClick: () => send({ type: 'draw', from: 'stack' }) } : {}),
+      const stack = face(null, mine && !state.drawn ? { onClick: () => send({ type: 'draw', from: 'stack' }) } : {});
+      stack.classList.add('stack');
+      board.append(row(`cards piles ${mine && !state.drawn ? 'ready' : ''}`, stack,
         state.top ? face(state.top, mine && !state.drawn ? { onClick: () => send({ type: 'draw', from: 'pile' }) } : {}) : el('div', 'pcard empty')));
       state.groups.forEach((group, i) => {
         const fits = mine && state.drawn && chosen !== null && state.hand[chosen] && canLay(ctx) && accepts(group, state.hand[chosen]);
@@ -134,16 +150,18 @@ function meldView({ face, extra, accepts, canLay, aside }) {
       order.sort(state.hand).forEach((i, place) => {
         const node = face(state.hand[i], {
           selected: chosen === i,
-          onClick: mine && state.drawn ? () => { chosen = chosen === i ? null : i; draw(); } : undefined,
+          onClick: mine && state.drawn ? () => { chosen = chosen === i ? null : i; redraw(); } : undefined,
         });
+        // Eine gerade gezogene Karte fliegt vom Stapel in die Hand
+        if (known && state.hand.length === known.length + 1 && i === state.hand.length - 1) node.dataset.from = '.stack';
         draggable(node, hand, (to) => {
           order.move(place, to);
           // Die Auswahl gilt der Karte, nicht dem Platz, und bleibt deshalb stehen
-          draw();
+          redraw();
         });
         hand.append(node);
       });
-      board.append(hand);
+      stage.append(hand);
       if (state.hand.length > 1) keep.append(el('p', 'caption', '↔ Karten ziehen zum Sortieren'));
       const hint = !mine ? '' : !state.drawn ? 'Zieh vom Stapel oder von der Ablage.' : chosen === null ? 'Karte antippen: abwerfen oder anlegen.' : 'Gruppe antippen zum Anlegen oder abwerfen.';
       if (hint) keep.append(el('p', 'goal', hint));
@@ -153,6 +171,7 @@ function meldView({ face, extra, accepts, canLay, aside }) {
       ctx = data;
       chosen = null;
       draw();
+      known = data.state.hand;
       extra(data);
     };
   });
