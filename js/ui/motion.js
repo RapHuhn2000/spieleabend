@@ -38,15 +38,16 @@ export function motion(root) {
       return;
     }
     node.animate([
-      { translate: `${dx}px ${dy}px`, scale: 1, zIndex: 5 },
-      { scale: 1.15, offset: 0.5, zIndex: 5 },
-      { translate: '0 0', scale: 1, zIndex: 5 },
-    ], { duration: 440, easing: EASE });
+      { translate: `${dx}px ${dy}px`, scale: 1, rotate: '0deg', zIndex: 5 },
+      // in der Mitte des Weges hebt das Stück ab und neigt sich in Flugrichtung
+      { translate: `${dx / 2}px ${dy / 2 - 34}px`, scale: 1.3, rotate: `${dx > 0 ? -9 : 9}deg`, offset: 0.5, zIndex: 5 },
+      { translate: '0 0', scale: 1, rotate: '0deg', zIndex: 5 },
+    ], { duration: 600, easing: EASE });
   }
 
   function enter(item, index) {
     const { node } = item;
-    const delay = Math.min(index * 35, 600);
+    const delay = Math.min(index * 60, 900);
     const board = node.matches('.tiles.four .disc') && node.closest('.tiles');
     if (board) {
       // Vier Gewinnt: der Stein fällt von oben in die Spalte
@@ -66,11 +67,16 @@ export function motion(root) {
       ], { duration: 620, easing: EASE });
       return;
     }
-    const lift = node instanceof SVGElement ? 0 : 34;
+    if (node instanceof SVGElement) {
+      node.animate([{ opacity: 0, scale: 0.35 }, { opacity: 1, scale: 1 }], { duration: 420, delay, easing: BOUNCE, fill: 'backwards' });
+      return;
+    }
+    // Karten werden ausgeteilt: von oben hereinfliegen und dabei umdrehen
     node.animate([
-      { opacity: 0, scale: 0.35, translate: `0 ${lift}px`, rotate: lift ? '-8deg' : '0deg' },
-      { opacity: 1, scale: 1, translate: '0 0', rotate: '0deg' },
-    ], { duration: 380, delay, easing: BOUNCE, fill: 'backwards' });
+      { opacity: 0, scale: 0.5, translate: '0 -90px', rotate: '-16deg', transform: 'rotateY(150deg)' },
+      { opacity: 1, scale: 1.18, translate: '0 6px', rotate: '3deg', transform: 'rotateY(0deg)', offset: 0.7 },
+      { opacity: 1, scale: 1, translate: '0 0', rotate: '0deg', transform: 'rotateY(0deg)' },
+    ], { duration: 560, delay, easing: EASE, fill: 'backwards' });
   }
 
   return {
