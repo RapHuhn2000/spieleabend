@@ -255,28 +255,56 @@ export const hitsterView = standard(({ keep, api }) => {
   let asked = -1;
   let gone = false;
 
+  /** Sucht Hörprobe und Cover bei iTunes; wirft bei Netzfehlern. */
+  async function search({ title, artist }) {
+    const query = new URLSearchParams({ term: `${artist} ${title}`, media: 'music', entity: 'song', limit: '5', country: 'DE' });
+    const response = await fetch(`https://itunes.apple.com/search?${query}`);
+    if (!response.ok) throw new Error(`iTunes ${response.status}`);
+    const found = await response.json();
+    // Möglichst das Original: keine Remixe, Live-Versionen oder Coverfassungen
+    const usable = found.results.filter((r) => r.previewUrl);
+    const original = usable.find((r) => !/remix|edit|live|karaoke|tribute/i.test(r.trackName) && r.artistName.toLowerCase().startsWith(artist.toLowerCase().slice(0, 4)));
+    const hit = original ?? usable[0];
+    return { url: hit?.previewUrl ?? null, cover: hit?.artworkUrl100?.replace('100x100', '600x600') ?? null };
+  }
+
   /** Nur der Gastgeber bekommt „lookup“ und holt die 30-Sekunden-Hörprobe. */
-  async function lookup({ song, title, artist }) {
-    let url = null;
+  async function lookup(wanted) {
+    let found = { url: null, cover: null };
     let error = false;
-    let cover = null;
     try {
-      const query = new URLSearchParams({ term: `${artist} ${title}`, media: 'music', entity: 'song', limit: '5', country: 'DE' });
-      const response = await fetch(`https://itunes.apple.com/search?${query}`);
-      if (!response.ok) throw new Error(`iTunes ${response.status}`);
-      const found = await response.json();
-      // Möglichst das Original: keine Remixe, Live-Versionen oder Coverfassungen
-      const usable = found.results.filter((r) => r.previewUrl);
-      const original = usable.find((r) => !/remix|edit|live|karaoke|tribute/i.test(r.trackName) && r.artistName.toLowerCase().startsWith(artist.toLowerCase().slice(0, 4)));
-      const hit = original ?? usable[0];
-      url = hit?.previewUrl ?? null;
-      cover = hit?.artworkUrl100?.replace('100x100', '600x600') ?? null;
+      found = await search(wanted);
     } catch (problem) {
       console.error(problem);
       error = true;
     }
-    if (!gone) api.send({ type: 'url', song, url, cover, error });
+    if (!gone) api.send({ type: 'url', song: wanted.song, ...found, error });
   }
+
+  const wantedArt = new Set();
+  async function art(wanted) {
+    let cover = null;
+    try {
+      ({ cover } = await search(wanted));
+    } catch (problem) {
+      console.error(problem);
+    }
+    if (!gone) api.send({ type: 'art', song: wanted.song, cover });
+  }
+
+  /** Karte in der Zeitleiste: Cover, darunter das Jahr. */
+  const songCard = ({ year, title, cover }) => {
+    const node = el('figure', 'songcard');
+    node.title = title;
+    let picture = el('div', 'art', '🎵');
+    if (cover) {
+      picture = el('img', 'art');
+      picture.src = cover.replace('600x600', '200x200');
+      picture.alt = `Cover: ${title}`;
+    }
+    node.append(picture, el('figcaption', '', String(year)));
+    return node;
+  };
 
   const paint = ({ state, me, mine, name, stage, send, isHost, button }) => {
     if (state.failed) {
@@ -286,6 +314,10 @@ export const hitsterView = standard(({ keep, api }) => {
     if (state.lookup && state.lookup.song !== asked) {
       asked = state.lookup.song;
       lookup(state.lookup);
+    }
+    if (state.art && !wantedArt.has(state.art.song)) {
+      wantedArt.add(state.art.song);
+      art(state.art);
     }
     if ((audio.dataset.url ?? '') !== (state.url ?? '')) {
       audio.pause();
@@ -331,7 +363,7 @@ export const hitsterView = standard(({ keep, api }) => {
           else if (call) nodes.push(el('span', 'year chip', `🪙 ${name(call.id)}`));
           else if (judging) nodes.push(btn('🪙 Hitster!', () => send({ type: 'hitster', i }), 'slot-btn'));
         }
-        if (i < line.length) nodes.push(el('span', 'year', String(line[i])));
+        if (i < line.length) nodes.push(songCard(line[i]));
       }
       stage.append(row('group', ...nodes));
     }

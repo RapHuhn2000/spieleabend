@@ -300,3 +300,6 @@ button.bigcard { cursor: pointer; }
 .volume { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; }
 .volume[hidden] { display: none; }
 .volume input { width: min(240px, 60%); accent-color: var(--accent); }
+.songcard { margin: 0; width: 74px; padding: 4px 4px 2px; border-radius: 10px; background: #fff; color: #15101f; text-align: center; box-shadow: 0 4px 10px #0006; animation: reveal .5s ease-out; }
+.songcard .art { display: grid; place-items: center; width: 66px; height: 66px; border-radius: 7px; object-fit: cover; background: #15101f; font-size: 26px; }
+.songcard figcaption { font-weight: 800; }

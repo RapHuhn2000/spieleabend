@@ -588,7 +588,10 @@ export const hitster = (() => {
     return g.length > 0 && (g === r || (g.length >= 4 && r.includes(g)));
   };
   const count = (s) => { for (const id of s.order) s.tally[id] = `${s.lines[id].length}/${s.goal} Karten · 🪙 ${s.chips[id]}`; };
-  const fits = (line, i, year) => (i === 0 || line[i - 1] <= year) && (i === line.length || year <= line[i]);
+  const fits = (line, i, year) => (i === 0 || line[i - 1].year <= year) && (i === line.length || year <= line[i].year);
+  // Eine offen liegende Karte; cover === null heißt „noch nicht gesucht“
+  const card = (song, cover = null) => ({ song, year: LIEDER[song][0], title: LIEDER[song][1], cover });
+  const isImage = (url) => typeof url === 'string' && /^https:\/\/[a-z0-9.-]+\.mzstatic\.com\//i.test(url);
   function draw(s) {
     s.song = s.deck.pop() ?? null;
     s.url = null;
@@ -605,7 +608,7 @@ export const hitster = (() => {
     if (s.calls.length >= s.lines[turnOf(s)].length) return []; // alle anderen Stellen belegt
     return s.order.filter((p) => p !== turnOf(s) && s.chips[p] > 0 && !s.passed.includes(p) && !s.calls.some((c) => c.id === p));
   };
-  const insert = (line, year) => line.splice(line.findIndex((y) => y > year) >>> 0, 0, year);
+  const insert = (line, item) => line.splice(line.findIndex((c) => c.year > item.year) >>> 0, 0, item);
   const reveal = (s, id, right) => {
     const [year, title, artist] = LIEDER[s.song];
     s.last = { year, title, artist, cover: s.cover, right, id };
@@ -626,8 +629,8 @@ export const hitster = (() => {
     const bonus = s.guess && named(s.guess.title, title) && named(s.guess.artist, artist) && s.chips[id] < MAX_CHIPS;
     reveal(s, id, right);
     if (bonus) s.chips[id] += 1;
-    if (right) line.splice(s.pick, 0, year);
-    if (thief) insert(s.lines[thief], year);
+    if (right) line.splice(s.pick, 0, card(s.song, s.cover));
+    if (thief) insert(s.lines[thief], card(s.song, s.cover));
     s.msg = `${right ? '✅ Richtig' : '❌ Daneben'}: ${title} – ${artist} (${year})`
       + (thief ? ` · {${thief}} schnappt sich die Karte!` : '')
       + (bonus ? ` · {${id}} bekommt 1 🪙` : '');
@@ -639,7 +642,7 @@ export const hitster = (() => {
       const deck = shuffle([...LIEDER.keys()], rnd);
       const s = { ...base(ids), goal: settings.goal ?? 7, deck, lines: {}, chips: {}, last: null };
       for (const id of ids) {
-        s.lines[id] = [LIEDER[deck.pop()][0]];
+        s.lines[id] = [card(deck.pop())];
         s.chips[id] = 2;
       }
       draw(s);
@@ -651,6 +654,14 @@ export const hitster = (() => {
       if (move?.type === 'retry') {
         if (id !== HOST || state.over) fail('Nur der Gastgeber lädt die Musik.');
         return { ...copy(state), failed: false, msg: '' };
+      }
+      // Cover für die Startkarten, die nie angespielt werden
+      if (move?.type === 'art') {
+        if (id !== HOST) fail('Nur der Gastgeber lädt die Musik.');
+        const s = copy(state);
+        const cover = isImage(move.cover) ? move.cover.slice(0, 500) : '';
+        for (const item of Object.values(s.lines).flat()) if (item.song === move.song && item.cover === null) item.cover = cover;
+        return s;
       }
       if (move?.type === 'url') {
         if (id !== HOST || state.over) fail('Nur der Gastgeber lädt die Musik.');
@@ -664,7 +675,7 @@ export const hitster = (() => {
         }
         if (typeof move.url === 'string' && /^https:\/\/[a-z0-9.-]+\.apple\.com\//i.test(move.url)) {
           s.url = move.url.slice(0, 500);
-          if (typeof move.cover === 'string' && /^https:\/\/[a-z0-9.-]+\.mzstatic\.com\//i.test(move.cover)) s.cover = move.cover.slice(0, 500);
+          if (isImage(move.cover)) s.cover = move.cover.slice(0, 500);
         } else {
           s.msg = 'Zu diesem Lied gibt es keine Hörprobe – neues Lied.';
           draw(s);
@@ -707,7 +718,7 @@ export const hitster = (() => {
         s.chips[id] -= 3;
         const [year, title, artist] = LIEDER[s.song];
         reveal(s, id, true);
-        insert(line, year);
+        insert(line, card(s.song, s.cover));
         s.msg = `🛒 {${id}} kauft die Karte: ${title} – ${artist} (${year})`;
         advance(s, id);
         return s;
@@ -732,7 +743,9 @@ export const hitster = (() => {
       // Cover und Titelraten bleiben bis zum Aufdecken geheim
       const { deck, song, cover, guess, ...open } = state;
       const lookup = id === HOST && !state.url && !state.failed && song !== null ? { song, title: LIEDER[song][1], artist: LIEDER[song][2] } : null;
-      return { ...open, lookup };
+      const bare = id === HOST ? Object.values(state.lines).flat().find((c) => c.cover === null) : null;
+      const art = bare ? { song: bare.song, title: LIEDER[bare.song][1], artist: LIEDER[bare.song][2] } : null;
+      return { ...open, lookup, art };
     },
     removePlayer(state, id) {
       const s = copy(state);
