@@ -1,0 +1,53 @@
+// Wort-, Party- und Zeichenspiele für die Spieleliste.
+import * as party from './logic/party.js';
+import * as zeichnen from './logic/zeichnen.js';
+import { turnOf } from './logic/kit.js';
+import * as ansicht from './views/party.js';
+import { ratenView, garticView } from './views/zeichnen.js';
+
+const spiel = (logic, id, name, emoji, tagline, min, max, mount, extra = {}) => ({
+  id, name, emoji, tagline, category: 'party', min, max, mount, turnOf,
+  create: logic.create,
+  action: logic.action,
+  auto: logic.auto,
+  view: logic.view ?? ((state) => state),
+  actors: logic.actors,
+  removePlayer: logic.removePlayer,
+  secretTurns: logic.secretTurns,
+  // Spiele mit eigener Uhr
+  ...(logic.expire ? { ownClock: true, timer: logic.timer, expire: logic.expire, clockKey: logic.clockKey } : {}),
+  ...extra,
+});
+
+const option = (key, label, choices, fallback) => ({ key, label, choices, default: fallback });
+const runden = (label, values, fallback) => option('rounds', label, values.map((v) => [v, String(v)]), fallback);
+const sekunden = (values, fallback) => option('seconds', 'Zeit', values.map((v) => [v, `${v} s`]), fallback);
+
+export default [
+  spiel(party.cah, 'cah', 'Cards Against Humanity', '😈', 'Die fieseste Antwort gewinnt', 3, 10, ansicht.cahView, {
+    options: [
+      option('pack', 'Kartenpack', [['alle', 'Alle'], ['alltag', 'Alltag'], ['party', 'Party'], ['buero', 'Büro']], 'alle'),
+      option('goal', 'Punkte zum Sieg', [[3, '3'], [5, '5'], [8, '8']], 5),
+    ],
+  }),
+  spiel(party.slf, 'slf', 'Stadt Land Fluss', '✏️', 'Schnell sein lohnt sich', 2, 10, ansicht.slfView, {
+    options: [runden('Runden', [3, 5, 8], 5), sekunden([60, 90, 150], 90)],
+  }),
+  spiel(party.hitster, 'hitster', 'Hitster', '🎵', 'Songs von 1940 bis heute einordnen', 2, 10, ansicht.hitsterView, {
+    options: [option('goal', 'Karten zum Sieg', [[5, '5'], [7, '7'], [10, '10']], 7)],
+  }),
+  spiel(party.werwolf, 'werwolf', 'Werwolf', '🐺', 'Wer lügt im Dorf?', 6, 10, ansicht.werwolfView, {
+    options: [sekunden([60, 120, 300], 120)],
+  }),
+  spiel(zeichnen.montagsmaler, 'montagsmaler', 'Montagsmaler', '🎨', 'Zeichnen und raten', 3, 10, ratenView, {
+    bots: false, options: [runden('Runden', [1, 2, 3], 2), sekunden([45, 60, 90], 60)],
+  }),
+  spiel(zeichnen.gartic, 'gartic', 'Gartic Phone', '📞', 'Stille Post mit Zeichnen', 4, 10, garticView, { bots: false }),
+  spiel(zeichnen.skribbl, 'skribbl', 'Skribbl.io', '🖌️', 'Zeichnen, raten, punkten', 2, 10, ratenView, {
+    bots: false, options: [runden('Runden', [1, 2, 3], 2), sekunden([60, 80, 120], 80)],
+  }),
+  spiel(party.codenames, 'codenames', 'Codenames', '🕵️', 'Geheimagenten mit einem Wort finden', 4, 10, ansicht.codenamesView, { bots: false }),
+  spiel(party.galgen, 'galgen', 'Galgenmännchen', '🔤', 'Buchstabe für Buchstabe', 2, 8, ansicht.galgenView, {
+    options: [runden('Wörter', [3, 5, 8], 5)],
+  }),
+];

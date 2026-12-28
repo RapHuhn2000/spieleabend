@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="only dark">
+  <meta name="darkreader-lock">
+  <meta name="theme-color" content="#1b1440">
+  <title>Spieleabend</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎲</text></svg>">
+  <script src="https://cdn.tailwindcss.com/3.4.16"></script>
+  <link rel="stylesheet" href="./css/style.css">
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script type="module" src="./js/main.js"></script>
+</head>
+<body>
+  <header class="flex items-center justify-between gap-3 px-4 py-3 max-w-6xl mx-auto">
+    <h1 class="logo">🎲 Spieleabend</h1>
+    <div class="flex gap-2">
+      <button id="mute" class="btn ghost" type="button" aria-label="Ton an oder aus">🔊</button>
+      <button id="to-lobby" class="btn ghost" type="button" hidden>Zur Lobby</button>
+      <button id="leave" class="btn ghost" type="button" hidden>Verlassen</button>
+    </div>
+  </header>
+
+  <div id="banner" class="banner" role="status" hidden></div>
+
+  <main id="home" class="panel max-w-lg mx-auto" hidden>
+    <label class="label" for="name">Dein Name</label>
+    <input id="name" class="field" maxlength="14" autocomplete="nickname" placeholder="z. B. Alex">
+
+    <p class="label mt-4">Avatar</p>
+    <div id="avatars" class="grid grid-cols-6 gap-2"></div>
+
+    <p class="label mt-4">Farbe</p>
+    <div id="colors" class="grid grid-cols-8 gap-2"></div>
+
+    <button id="create" class="btn primary big w-full mt-6" type="button">Raum erstellen</button>
+
+    <p class="divider">oder beitreten</p>
+    <form id="join-form" class="flex gap-2">
+      <input id="join-code" class="field uppercase flex-1 min-w-0" maxlength="12" autocomplete="off" placeholder="SPIEL-4829" aria-label="Raumcode">
+      <button class="btn mint" type="submit">Beitreten</button>
+    </form>
+    <p id="error" class="error" role="alert"></p>
+  </main>
+
+  <div id="room" class="max-w-6xl mx-auto px-3 pb-6 grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_340px] items-start" hidden>
+    <main id="lobby" class="grid grid-cols-1 gap-4" hidden>
+      <section class="panel !m-0 text-center">
+        <p class="label">Raumcode</p>
+        <p id="code" class="code"></p>
+        <button id="copy" class="btn gold" type="button">Einladungslink teilen</button>
+      </section>
+      <section class="panel !m-0">
+        <div class="flex justify-between items-baseline">
+          <h2>Wer ist da?</h2>
+          <span id="player-count" class="muted"></span>
+        </div>
+        <ul id="players" class="grid sm:grid-cols-2 gap-2 mt-2"></ul>
+      </section>
+      <section class="panel !m-0">
+        <div class="flex justify-between items-baseline">
+          <h2>Spiel wählen</h2>
+          <span id="game-count" class="muted"></span>
+        </div>
+        <div id="games" class="games mt-2"></div>
+      </section>
+    </main>
+
+    <main id="game" class="panel !m-0 text-center" hidden>
+      <h2 id="game-title" class="game-title"></h2>
+      <button id="game-help" class="btn mb-2" type="button">📖 Anleitung</button>
+      <p id="timer" class="timer" hidden></p>
+      <div id="game-root"></div>
+      <div class="flex justify-center gap-2 mt-4 flex-wrap">
+        <button id="again" class="btn primary" type="button" hidden>Revanche</button>
+      </div>
+    </main>
+
+    <div class="side grid gap-4 content-start">
+    <aside class="panel !m-0 chat">
+      <h2>Chat</h2>
+      <ul id="chat-list" class="chat-list" aria-live="polite"></ul>
+      <div id="reactions" class="grid grid-cols-8 gap-1 my-2"></div>
+      <form id="chat-form" class="flex gap-2">
+        <input id="chat-input" class="field flex-1 min-w-0" maxlength="200" placeholder="Nachricht…" aria-label="Nachricht" autocomplete="off" enterkeyhint="send">
+        <button class="btn mint" type="submit" aria-label="Senden">➤</button>
+      </form>
+    </aside>
+    <section id="launch" class="panel !m-0 text-center">
+      <button id="start" class="btn primary big w-full" type="button" hidden></button>
+      <p id="lobby-hint" class="muted mt-3"></p>
+      <div id="settings" class="settings"></div>
+      <div class="flex gap-2 mt-3 flex-wrap">
+        <button id="add-bot" class="btn mint flex-1" type="button" hidden>🤖 Bot dazu</button>
+        <button id="lobby-help" class="btn flex-1" type="button">📖 Anleitung</button>
+      </div>
+    </section>
+    </div>
+  </div>
+
+  <dialog id="help" class="help" aria-labelledby="help-title">
+    <h2 id="help-title"></h2>
+    <p id="help-goal" class="help-goal"></p>
+    <ul id="help-steps"></ul>
+    <p id="help-note" class="muted mb-3" hidden>Dieses Spiel ist noch in Arbeit und lässt sich noch nicht starten.</p>
+    <form method="dialog"><button class="btn primary w-full">Alles klar</button></form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" hidden></div>
+  <noscript><p class="banner">Bitte JavaScript einschalten.</p></noscript>
+</body>
+</html>

@@ -1,0 +1,256 @@
+// Verdrahtung: Startseite, Sitzung (Gastgeber oder Gast), Lobby, Chat, Router.
+import { $, el, store } from './ui/dom.js';
+import { play, toggleMute, isMuted } from './ui/sound.js';
+import { toast, confetti } from './ui/effects.js';
+import { renderLobby } from './ui/lobby.js';
+import { showHelp } from './ui/help.js';
+import { createChat } from './ui/chat.js';
+import { createRouter } from './core/router.js';
+import { createRoom, restore, cleanName, AVATARS, COLORS } from './core/room.js';
+import { newCode, newToken, normalizeCode } from './core/codes.js';
+import { getGame } from './games/registry.js';
+import { startHost } from './net/host.js';
+import { joinHost } from './net/guest.js';
+
+const SEAT = 'spa-seat';       // je Tab (sessionStorage): übersteht Neuladen
+const PROFILE = 'spa-profile'; // je Gerät (localStorage)
+
+let session = null;
+let last = null;
+
+const send = (msg) => session?.send(msg);
+const chat = createChat(send);
+const router = createRouter($('game-root'), {
+  send: (move) => send({ t: 'move', move }),
+  skip: () => send({ t: 'skip' }),
+  isHost: () => !!session?.isHost,
+  sound: play,
+  win: () => { confetti(); play('win'); },
+});
+
+const saved = store.get('localStorage', PROFILE);
+const profile = {
+  name: cleanName(saved?.name),
+  avatar: AVATARS.includes(saved?.avatar) ? saved.avatar : AVATARS[Math.floor(Math.random() * AVATARS.length)],
+  color: COLORS.includes(saved?.color) ? saved.color : COLORS[Math.floor(Math.random() * COLORS.length)],
+};
+
+/* ---------- Startseite ---------- */
+function renderPickers() {
+  const picker = (id, values, key, paint) => {
+    $(id).replaceChildren(...values.map((value, i) => {
+      const button = el('button', 'pick');
+      button.type = 'button';
+      button.setAttribute('aria-pressed', profile[key] === value);
+      paint(button, value, i);
+      button.onclick = () => {
+        profile[key] = value;
+        renderPickers();
+        play('click');
+      };
+      return button;
+    }));
+  };
+  picker('avatars', AVATARS, 'avatar', (b, v) => { b.textContent = v; b.setAttribute('aria-label', `Avatar ${v}`); });
+  picker('colors', COLORS, 'color', (b, v, i) => { b.style.background = v; b.setAttribute('aria-label', `Farbe ${i + 1}`); });
+}
+
+function takeProfile() {
+  profile.name = cleanName($('name').value);
+  if (!profile.name) {
+    $('name').focus();
+    $('error').textContent = 'Bitte erst deinen Namen eingeben.';
+    return false;
+  }
+  store.set('localStorage', PROFILE, profile);
+  return true;
+}
+
+function show(view) {
+  $('home').hidden = view !== 'home';
+  $('room').hidden = view === 'home';
+  $('lobby').hidden = view !== 'lobby';
+  $('launch').hidden = view !== 'lobby';
+  $('game').hidden = view !== 'game';
+  $('leave').hidden = view === 'home';
+  if (view !== 'game') $('to-lobby').hidden = true;
+}
+
+function goHome(message = '') {
+  session = null;
+  last = null;
+  store.remove('sessionStorage', SEAT);
+  router.close();
+  countdown(null);
+  chat.reset();
+  setStatus('online');
+  $('error').textContent = message;
+  show('home');
+}
+
+/* ---------- Sitzung ---------- */
+function setStatus(status) {
+  const banner = $('banner');
+  banner.hidden = status === 'online';
+  banner.textContent = status === 'connecting'
+    ? '⏳ Verbinde…'
+    : session?.isHost === false
+      ? '📡 Gastgeber nicht erreichbar – verbinde neu…'
+      : '📡 Verbindung zur Vermittlung weg – verbinde neu…';
+}
+
+// Zeigt die restliche Zugzeit; entschieden wird beim Gastgeber
+let clock = { key: '', timer: 0 };
+function countdown(match) {
+  const key = match && match.limit && !match.state.over ? `${match.n}:${match.turn}` : '';
+  if (key === clock.key) return;
+  clearInterval(clock.timer);
+  clock = { key, timer: 0 };
+  $('timer').hidden = !key;
+  if (!key) return;
+  const end = Date.now() + match.limit * 1000;
+  const paint = () => { $('timer').textContent = `⏱ ${Math.max(0, Math.ceil((end - Date.now()) / 1000))} s`; };
+  paint();
+  clock.timer = setInterval(paint, 500);
+}
+
+function onState(snapshot) {
+  const before = last;
+  last = snapshot;
+  $('code').textContent = snapshot.code;
+  chat.render(snapshot);
+  const inGame = !!snapshot.match;
+  show(inGame ? 'game' : 'lobby');
+  if (inGame) {
+    const game = getGame(snapshot.match.gameId);
+    $('game-title').textContent = `${game.emoji} ${game.name}`;
+    if (!before?.match) play('turn');
+    router.render(snapshot);
+    countdown(snapshot.match);
+    $('to-lobby').hidden = snapshot.me !== snapshot.host;
+    $('again').hidden = snapshot.me !== snapshot.host || !snapshot.match.state.over;
+  } else {
+    router.close();
+    countdown(null);
+    renderLobby(snapshot, send);
+  }
+}
+
+const callbacks = {
+  onStatus: setStatus,
+  onError: (text) => { toast(text); play('error'); },
+  onFatal: (text) => { session?.close(false); goHome(text); },
+};
+
+function enterRoomView(code) {
+  chat.reset();
+  $('error').textContent = '';
+  $('code').textContent = code;
+  $('players').replaceChildren();
+  $('games').replaceChildren();
+  $('player-count').textContent = '';
+  $('lobby-hint').textContent = 'Verbinde…';
+  $('start').hidden = true;
+  show('lobby');
+}
+
+function host(room, fresh) {
+  enterRoomView(room.code);
+  session = startHost({
+    ...callbacks,
+    room,
+    fresh,
+    onState(snapshot, current) {
+      store.set('sessionStorage', SEAT, { host: true, room: current });
+      onState(snapshot);
+    },
+  });
+}
+
+function guest(code, token, rejoin) {
+  enterRoomView(code);
+  session = joinHost({
+    ...callbacks,
+    code,
+    token,
+    rejoin,
+    profile,
+    onState(snapshot) {
+      store.set('sessionStorage', SEAT, { host: false, code, token });
+      onState(snapshot);
+    },
+  });
+}
+
+function online() {
+  if (window.Peer) return true;
+  $('error').textContent = 'PeerJS konnte nicht geladen werden. Prüf deine Internetverbindung und lade neu.';
+  return false;
+}
+
+$('create').onclick = () => {
+  if (!online() || !takeProfile()) return;
+  host(createRoom(newCode(), profile, newToken(), Date.now()), true);
+};
+
+$('join-form').onsubmit = (event) => {
+  event.preventDefault();
+  if (!online() || !takeProfile()) return;
+  const code = normalizeCode($('join-code').value);
+  if (!code) {
+    $('error').textContent = 'Der Raumcode sieht so aus: SPIEL-4829';
+    return;
+  }
+  guest(code, newToken(), false);
+};
+
+$('leave').onclick = () => {
+  if (session?.isHost && !confirm('Raum schließen? Alle werden getrennt.')) return;
+  session?.close(true);
+  goHome();
+};
+
+$('start').onclick = () => send({ t: 'start' });
+$('add-bot').onclick = () => send({ t: 'bot' });
+$('lobby-help').onclick = () => { if (last) showHelp(getGame(last.gameId)); };
+$('game-help').onclick = () => { if (last?.match) showHelp(getGame(last.match.gameId)); };
+$('to-lobby').onclick = () => send({ t: 'lobby' });
+$('again').onclick = () => send({ t: 'start' });
+
+$('copy').onclick = async () => {
+  if (!last) return;
+  const link = `${location.origin}${location.pathname}?raum=${last.code}`;
+  if (navigator.share && matchMedia('(pointer: coarse)').matches) {
+    try { await navigator.share({ title: 'Spieleabend', url: link }); return; } catch { /* abgebrochen */ }
+  }
+  try {
+    await navigator.clipboard.writeText(link);
+    toast('Einladungslink kopiert');
+  } catch {
+    prompt('Link zum Verschicken:', link);
+  }
+};
+
+const paintMute = () => {
+  $('mute').textContent = isMuted() ? '🔇' : '🔊';
+  $('mute').setAttribute('aria-pressed', isMuted());
+};
+$('mute').onclick = () => { toggleMute(); paintMute(); };
+
+/* ---------- Start ---------- */
+$('name').value = profile.name;
+renderPickers();
+paintMute();
+
+const invited = normalizeCode(new URLSearchParams(location.search).get('raum'));
+if (invited) $('join-code').value = invited;
+
+const seat = store.get('sessionStorage', SEAT);
+// Ein Einladungslink in einen anderen Raum geht vor
+const seatCode = seat?.host ? seat.room?.code : seat?.code;
+if (seatCode && (!invited || invited === seatCode) && window.Peer) {
+  if (seat.host) host(restore(seat.room), false);
+  else guest(seat.code, seat.token, true);
+} else {
+  show('home');
+}

@@ -1,0 +1,92 @@
+// Bewegung für alle Spielfelder: Karten fliegen, Steine gleiten, Neues ploppt auf.
+// Vor dem Neuzeichnen capture(), danach play() – die Ansichten selbst wissen davon nichts.
+
+const PIECES = '.pcard, .uno, .disc, .pawn, .piece, .bigcard, .chip, .year, .letter:not(.blank), .tiles.water .tile:not(:empty), .stone, .claim, .drawn';
+const EASE = 'cubic-bezier(.22, 1, .36, 1)';
+const BOUNCE = 'cubic-bezier(.34, 1.45, .64, 1)';
+
+// Woran erkennt man dasselbe Stück wieder? Inhalt und Farbe, nicht der Ort.
+const keyOf = (node) => [
+  node.tagName,
+  node.textContent,
+  node.getAttribute('aria-label'),
+  node.getAttribute('fill') ?? node.style.background ?? '',
+  node.style?.color ?? '',
+  node.getAttribute('data-k'),
+  ['back', 'red', 'black', 'white'].filter((c) => node.classList.contains(c)).join(),
+].join('|');
+
+export function motion(root) {
+  let before = null;
+
+  const measure = () => {
+    const origin = root.getBoundingClientRect();
+    return [...root.querySelectorAll(PIECES)].map((node) => {
+      const box = node.getBoundingClientRect();
+      return { node, key: keyOf(node), x: box.left - origin.left, y: box.top - origin.top, w: box.width };
+    }).filter((item) => item.w > 0);
+  };
+
+  function slide(item, dx, dy) {
+    const { node } = item;
+    if (node instanceof SVGElement) {
+      // Bildschirmpixel in die Einheiten der Zeichnung umrechnen
+      const m = node.parentNode.getScreenCTM()?.inverse();
+      if (!m) return;
+      const from = `translate(${m.a * dx + m.c * dy}px, ${m.b * dx + m.d * dy}px)`;
+      node.animate([{ transform: from }, { transform: 'translate(0, 0)' }], { duration: 420, easing: EASE });
+      return;
+    }
+    node.animate([
+      { translate: `${dx}px ${dy}px`, scale: 1, zIndex: 5 },
+      { scale: 1.15, offset: 0.5, zIndex: 5 },
+      { translate: '0 0', scale: 1, zIndex: 5 },
+    ], { duration: 440, easing: EASE });
+  }
+
+  function enter(item, index) {
+    const { node } = item;
+    const delay = Math.min(index * 35, 600);
+    const board = node.matches('.tiles.four .disc') && node.closest('.tiles');
+    if (board) {
+      // Vier Gewinnt: der Stein fällt von oben in die Spalte
+      const drop = node.getBoundingClientRect().top - board.getBoundingClientRect().top;
+      node.animate([{ translate: `0 ${-drop - 20}px` }, { translate: '0 0' }], { duration: 520, easing: 'cubic-bezier(.5, .05, .65, 1.25)' });
+      return;
+    }
+    const lift = node instanceof SVGElement ? 0 : 34;
+    node.animate([
+      { opacity: 0, scale: 0.35, translate: `0 ${lift}px`, rotate: lift ? '-8deg' : '0deg' },
+      { opacity: 1, scale: 1, translate: '0 0', rotate: '0deg' },
+    ], { duration: 380, delay, easing: BOUNCE, fill: 'backwards' });
+  }
+
+  return {
+    capture() {
+      before = measure();
+    },
+    play() {
+      if (!before || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      const pool = before;
+      const moved = [];
+      // Erst alles abhaken, was liegen geblieben ist
+      for (const item of measure()) {
+        const same = pool.findIndex((old) => old.key === item.key && Math.hypot(old.x - item.x, old.y - item.y) < 5);
+        if (same >= 0) pool.splice(same, 1);
+        else moved.push(item);
+      }
+      let fresh = 0;
+      for (const item of moved) {
+        let best = -1;
+        let nearest = Infinity;
+        pool.forEach((old, i) => {
+          const distance = Math.hypot(old.x - item.x, old.y - item.y);
+          if (old.key === item.key && distance < nearest) { best = i; nearest = distance; }
+        });
+        if (best < 0) { enter(item, fresh++); continue; }
+        const [old] = pool.splice(best, 1);
+        slide(item, old.x - item.x, old.y - item.y);
+      }
+    },
+  };
+}

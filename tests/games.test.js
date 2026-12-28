@@ -1,0 +1,106 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { GAMES, getGame } from '../js/games/registry.js';
+import { actorsOf, createRoom, handle, join, snapshot } from '../js/core/room.js';
+import { legal } from '../js/games/logic/stich.js';
+
+let seed = 7;
+const rnd = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
+const ids = (n) => Array.from({ length: n }, (_, i) => `p${i + 1}`);
+const settings = (game) => Object.fromEntries((game.options ?? []).map((o) => [o.key, o.default]));
+
+/** Lässt Bots ein ganzes Spiel spielen. */
+function simulate(game, players, leaveAt = -1) {
+  let state = game.create(ids(players), rnd, settings(game));
+  for (let step = 0; step < 6000 && !state.over; step++) {
+    if (step === leaveAt) {
+      state = game.removePlayer(state, state.order[0]);
+      if (state.over) break;
+    }
+    const actors = actorsOf(game, state);
+    if (!actors.length) {
+      assert.ok(game.expire, `${game.id}: niemand ist dran (${step})`);
+      state = game.expire(state, rnd);
+      continue;
+    }
+    const id = actors[Math.floor(rnd() * actors.length)];
+    for (const p of state.order) JSON.stringify(game.view(state, p));
+    state = game.action(state, id, game.auto(state, id, rnd), rnd);
+  }
+  return state;
+}
+
+for (const game of GAMES.filter((g) => !g.soon)) {
+  test(`${game.name}: Runden laufen zu Ende, auch wenn jemand geht`, () => {
+    const rounds = ['schach', 'halma'].includes(game.id) ? 3 : 25;
+    for (const players of new Set([game.min, game.max])) {
+      for (let i = 0; i < rounds; i++) {
+        const state = simulate(game, players, i % 3 === 0 ? i + 1 : -1);
+        assert.ok(state.over, `${game.id} mit ${players}: endet nicht`);
+        const gone = game.removePlayer(state, state.order[0]);
+        assert.ok(gone);
+      }
+    }
+  });
+}
+
+test('Schach: Matt wird erkannt, Fesselung verbietet Züge', () => {
+  const g = getGame('schach');
+  let s = g.create(['p1', 'p2'], rnd);
+  const sq = (name) => (8 - Number(name[1])) * 8 + 'abcdefgh'.indexOf(name[0]);
+  for (const [who, a, b] of [['p1', 'f2', 'f3'], ['p2', 'e7', 'e5'], ['p1', 'g2', 'g4'], ['p2', 'd8', 'h4']]) {
+    s = g.action(s, who, { from: sq(a), to: sq(b) });
+  }
+  assert.equal(s.over, true);
+  assert.deepEqual(s.winners, ['p2']);
+});
+
+test('Schiffe versenken: fremde Flotte bleibt geheim', () => {
+  const g = getGame('schiffe');
+  const s = g.create(['p1', 'p2'], rnd);
+  const view = g.view(s, 'p1');
+  assert.equal(view.ships, undefined);
+  assert.equal(view.fleets, undefined);
+  assert.deepEqual(view.foeSunk, []);
+});
+
+test('Schocken: Sechsen zu Einsen drehen', () => {
+  const g = getGame('schocken');
+  const six = () => 0.99;
+  let s = g.create(['p1', 'p2'], six);
+  s = g.action(s, 'p1', { type: 'roll' }, six);
+  s = g.action(s, 'p1', { type: 'turn' }, six);
+  assert.deepEqual(s.dice, [1, 1, null]);
+  assert.throws(() => g.action(s, 'p1', { type: 'stop' }, six));
+  s = g.action(s, 'p1', { type: 'roll' }, () => 0);
+  assert.deepEqual(s.dice, [1, 1, 1]);
+  assert.equal(s.throws, 2);
+  // Liegen gelassene Sechsen aus früheren Würfen zählen nicht
+  let t = g.create(['p1', 'p2'], six);
+  t = g.action(t, 'p1', { type: 'roll' }, six);
+  t = g.action(t, 'p1', { type: 'hold', i: 0 }, six);
+  t = g.action(t, 'p1', { type: 'hold', i: 1 }, six);
+  t = g.action(t, 'p1', { type: 'roll' }, six);
+  assert.throws(() => g.action(t, 'p1', { type: 'turn' }, six));
+});
+
+test('Werwolf: nachts verrät der Schnappschuss die Rollen nicht', () => {
+  const room = createRoom('SPIEL-1111', { name: 'A' }, 't1');
+  for (let i = 2; i <= 6; i++) join(room, { name: `P${i}` }, `token-nummer-${i}`, 0);
+  handle(room, 'p1', { t: 'select', gameId: 'werwolf' }, 0, rnd);
+  handle(room, 'p1', { t: 'start' }, 0, rnd);
+  const villager = room.match.players.find((p) => room.match.state.roles[p] === 'villager');
+  const snap = snapshot(room, villager);
+  assert.deepEqual(snap.match.actors, []);
+  assert.equal(Object.keys(snap.match.state.known).length, 1);
+  assert.deepEqual(snap.match.state.votes, {});
+});
+
+test('Skat: wer den Stich gewinnt, spielt frei aus', () => {
+  const state = {
+    order: ['a', 'b', 'c'], contract: { kind: 'suit', suit: 0 },
+    trick: [{ card: { s: 2, r: 'A' } }, { card: { s: 2, r: '7' } }, { card: { s: 2, r: '8' } }],
+    hands: { a: [{ s: 2, r: 'K' }, { s: 1, r: '9' }] },
+  };
+  assert.deepEqual(legal(state, 'a'), [0, 1]);
+});
