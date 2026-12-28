@@ -1,3 +1,4 @@
+import { LIEDER } from '../js/games/logic/woerter.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { GAMES, getGame } from '../js/games/registry.js';
@@ -103,4 +104,22 @@ test('Skat: wer den Stich gewinnt, spielt frei aus', () => {
     hands: { a: [{ s: 2, r: 'K' }, { s: 1, r: '9' }] },
   };
   assert.deepEqual(legal(state, 'a'), [0, 1]);
+});
+
+test('Hitster: Widerspruch holt die Karte, Chips werden verrechnet', () => {
+  const hitster = getGame('hitster');
+  let s = hitster.create(['p1', 'p2'], rnd);
+  const year = LIEDER[s.song][0];
+  s.lines = { p1: [year - 1], p2: [1900] };
+  s = hitster.action(s, 'p1', { type: 'url', song: s.song, url: 'https://audio-ssl.itunes.apple.com/a.m4a', cover: 'https://is1-ssl.mzstatic.com/a.jpg' });
+  assert.equal(hitster.view(s, 'p2').cover, undefined);
+  s = hitster.action(s, 'p1', { type: 'place', i: 0 });
+  assert.deepEqual(hitster.actors(s), ['p2']);
+  assert.throws(() => hitster.action(s, 'p2', { type: 'hitster', i: 0 }));
+  s = hitster.action(s, 'p2', { type: 'hitster', i: 1 });
+  assert.deepEqual(s.lines.p2, [1900, year]);
+  assert.deepEqual(s.lines.p1, [year - 1]);
+  assert.equal(s.chips.p2, 1);
+  assert.equal(s.last.cover, 'https://is1-ssl.mzstatic.com/a.jpg');
+  assert.equal(s.turn, 1);
 });

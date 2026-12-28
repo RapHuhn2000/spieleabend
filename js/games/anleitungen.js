@@ -148,7 +148,10 @@ export default {
   hitster: [
     'Als Erste Person die eigene Zeitleiste voll haben (5, 7 oder 10 Karten, einstellbar).',
     'Ein Song wird angespielt. Ordne ihn zwischen deinen Jahreszahlen ein.',
-    'Stimmt die Stelle, behältst du die Karte, sonst ist sie weg.',
+    'Stimmt die Stelle, behältst du die Karte, sonst ist sie weg. Danach siehst du Cover und Jahr.',
+    'Alle starten mit 2 Hitster-Chips (höchstens 5). Titel und Interpret richtig genannt: +1 Chip.',
+    'Liegt jemand falsch? Ruf „Hitster!“ (1 Chip) und zeig die richtige Stelle – dann gehört die Karte dir.',
+    '1 Chip: Lied überspringen. 3 Chips: Karte kaufen.',
   ],
   werwolf: [
     'Das Dorf muss alle Werwölfe finden – die Werwölfe wollen in der Überzahl sein.',

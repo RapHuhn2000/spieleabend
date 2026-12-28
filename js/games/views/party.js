@@ -220,7 +220,38 @@ export const hitsterView = standard(({ keep, api }) => {
   }, 'primary big');
   audio.onplay = () => { play.textContent = '⏸ Pause'; disc.classList.add('spinning'); };
   audio.onpause = () => { play.textContent = '▶️ Lied abspielen'; disc.classList.remove('spinning'); };
-  keep.append(disc, play);
+  const field = (placeholder) => {
+    const input = el('input', 'input');
+    input.placeholder = placeholder;
+    input.maxLength = 60;
+    input.autocomplete = 'off';
+    return input;
+  };
+  const songTitle = field('Titel (freiwillig)');
+  const songArtist = field('Interpret (freiwillig)');
+  const naming = el('div', 'naming');
+  naming.append(el('p', 'caption', 'Beides richtig gibt 1 🪙'), songTitle, songArtist);
+  // Lautstärke bleibt auf dem eigenen Gerät gespeichert
+  const volume = el('label', 'volume');
+  const slider = el('input');
+  slider.type = 'range';
+  slider.min = 0;
+  slider.max = 100;
+  slider.setAttribute('aria-label', 'Lautstärke');
+  let saved = null;
+  try { saved = localStorage.getItem('hitster-volume'); } catch { /* Speicher gesperrt */ }
+  slider.value = saved ?? 80;
+  audio.volume = slider.value / 100;
+  // iPhones lassen Webseiten die Lautstärke nicht ändern
+  const adjustable = Math.abs(audio.volume - slider.value / 100) < 0.01;
+  slider.oninput = () => {
+    audio.volume = slider.value / 100;
+    try { localStorage.setItem('hitster-volume', slider.value); } catch { /* Speicher gesperrt */ }
+  };
+  if (adjustable) volume.append(el('span', '', '🔈'), slider, el('span', '', '🔊'));
+  else volume.append(el('span', 'caption', '🔊 Lautstärke am Handy mit den Seitentasten ändern'));
+  keep.append(disc, play, volume, naming);
+  let round = null;
   let asked = -1;
   let gone = false;
 
@@ -228,6 +259,7 @@ export const hitsterView = standard(({ keep, api }) => {
   async function lookup({ song, title, artist }) {
     let url = null;
     let error = false;
+    let cover = null;
     try {
       const query = new URLSearchParams({ term: `${artist} ${title}`, media: 'music', entity: 'song', limit: '5', country: 'DE' });
       const response = await fetch(`https://itunes.apple.com/search?${query}`);
@@ -236,12 +268,14 @@ export const hitsterView = standard(({ keep, api }) => {
       // Möglichst das Original: keine Remixe, Live-Versionen oder Coverfassungen
       const usable = found.results.filter((r) => r.previewUrl);
       const original = usable.find((r) => !/remix|edit|live|karaoke|tribute/i.test(r.trackName) && r.artistName.toLowerCase().startsWith(artist.toLowerCase().slice(0, 4)));
-      url = (original ?? usable[0])?.previewUrl ?? null;
+      const hit = original ?? usable[0];
+      url = hit?.previewUrl ?? null;
+      cover = hit?.artworkUrl100?.replace('100x100', '600x600') ?? null;
     } catch (problem) {
       console.error(problem);
       error = true;
     }
-    if (!gone) api.send({ type: 'url', song, url, error });
+    if (!gone) api.send({ type: 'url', song, url, cover, error });
   }
 
   const paint = ({ state, me, mine, name, stage, send, isHost, button }) => {
@@ -259,17 +293,53 @@ export const hitsterView = standard(({ keep, api }) => {
       if (state.url) audio.src = state.url;
       else audio.removeAttribute('src');
     }
-    play.hidden = disc.hidden = !state.url || state.over;
-    stage.append(el('p', 'caption', state.url ? '🎵 Wann ist dieses Lied erschienen?' : state.over ? '🎵' : state.failed ? '🎵 Keine Verbindung zur Musik' : '🎵 Lied wird geladen…'));
+    play.hidden = disc.hidden = volume.hidden = !state.url || state.over;
+    const active = state.order[state.turn];
+    const placing = state.phase === 'place' && mine && me === active && !!state.url;
+    naming.hidden = !placing;
+    if (round !== state.url) {
+      round = state.url;
+      songTitle.value = '';
+      songArtist.value = '';
+    }
+    if (state.last) {
+      const { cover, year, title, artist, right } = state.last;
+      const card = el('div', `reveal ${right === true ? 'good' : right === false ? 'bad' : ''}`);
+      if (cover) {
+        const image = el('img', 'cover');
+        image.src = cover;
+        image.alt = `Cover: ${title}`;
+        card.append(image);
+      }
+      const facts = el('div', 'facts');
+      facts.append(el('small', '', 'Zuletzt'), el('b', '', String(year)), el('span', '', title), el('span', 'by', artist));
+      card.append(facts);
+      stage.append(card);
+    }
+    const judging = state.phase === 'challenge' && mine;
+    stage.append(el('p', 'caption', state.over ? '🎵' : state.failed ? '🎵 Keine Verbindung zur Musik' : !state.url ? '🎵 Lied wird geladen…'
+      : state.phase === 'challenge' ? `Liegt ${name(active)} richtig?` : '🎵 Wann ist dieses Lied erschienen?'));
     for (const id of state.order) {
       const line = state.lines[id];
       const nodes = [el('span', 'who', `${name(id)}${id === me ? ' (du)' : ''}`)];
-      const slots = mine && id === me && state.url;
       for (let i = 0; i <= line.length; i++) {
-        if (slots) nodes.push(btn('⤵ hier', () => send({ type: 'place', i }), 'slot-btn'));
+        if (placing && id === me) {
+          nodes.push(btn('⤵ hier', () => send({ type: 'place', i, title: songTitle.value, artist: songArtist.value }), 'slot-btn'));
+        } else if (state.phase === 'challenge' && id === active) {
+          const call = state.calls.find((c) => c.i === i);
+          if (i === state.pick) nodes.push(el('span', 'year mystery', '🎵 ?'));
+          else if (call) nodes.push(el('span', 'year chip', `🪙 ${name(call.id)}`));
+          else if (judging) nodes.push(btn('🪙 Hitster!', () => send({ type: 'hitster', i }), 'slot-btn'));
+        }
         if (i < line.length) nodes.push(el('span', 'year', String(line[i])));
       }
       stage.append(row('group', ...nodes));
+    }
+    if (judging) button('👍 Passt so', { type: 'pass' }, 'primary');
+    if (placing) {
+      const chips = state.chips[me];
+      if (chips >= 1) button('⏭ Lied überspringen (1 🪙)', { type: 'skip' });
+      if (chips >= 3) button('🛒 Karte kaufen (3 🪙)', { type: 'buy' });
     }
   };
   paint.destroy = () => { gone = true; audio.pause(); audio.removeAttribute('src'); };

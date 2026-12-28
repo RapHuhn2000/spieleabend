@@ -283,3 +283,20 @@ button.bigcard { cursor: pointer; }
 .tray { min-height: 0; margin-bottom: 8px; }
 .input { padding: 10px 12px; border: 2px solid #ffffff26; border-radius: 12px; background: var(--soft); color: var(--ink); font: inherit; min-width: 0; }
 .input:focus { outline: none; border-color: var(--accent); }
+
+.reveal { display: flex; gap: 14px; align-items: center; justify-content: center; flex-wrap: wrap; padding: 10px; border-radius: 14px; border: 3px solid #ffffff33; background: #0005; color: #fff; animation: reveal .5s ease-out; }
+.reveal.good { border-color: #2ec4a6; }
+.reveal.bad { border-color: #ff4d6d; }
+.reveal .cover { width: 130px; height: 130px; border-radius: 10px; object-fit: cover; box-shadow: 0 6px 16px #0007; }
+.reveal .facts { display: flex; flex-direction: column; text-align: left; min-width: 0; }
+.reveal .facts b { font-size: 30px; line-height: 1.1; }
+.reveal .facts .by { opacity: .75; }
+@keyframes reveal { from { opacity: 0; transform: rotateY(80deg) scale(.8); } }
+.year.mystery { background: var(--accent); color: #fff; }
+.year.chip { background: #ffb020; }
+.naming { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; width: 100%; }
+.naming[hidden] { display: none; }
+.naming .caption { width: 100%; margin: 0; }
+.volume { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; }
+.volume[hidden] { display: none; }
+.volume input { width: min(240px, 60%); accent-color: var(--accent); }

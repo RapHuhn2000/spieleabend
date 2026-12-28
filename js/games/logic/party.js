@@ -579,18 +579,69 @@ export const codenames = (() => {
 /* ---------- Hitster ---------- */
 export const hitster = (() => {
   const HOST = 'p1';
-  const count = (s) => { for (const id of s.order) s.tally[id] = `${s.lines[id].length}/${s.goal} Karten`; };
+  const MAX_CHIPS = 5;
+  // Für Titel und Interpret zählt nur, was man hört: keine Klammern, Satzzeichen oder Leerzeichen
+  const bare = (text) => simple(String(text ?? '').replace(/\(.*?\)/g, '')).replace(/[^a-z0-9]/g, '');
+  const named = (guess, real) => {
+    const g = bare(guess);
+    const r = bare(real);
+    return g.length > 0 && (g === r || (g.length >= 4 && r.includes(g)));
+  };
+  const count = (s) => { for (const id of s.order) s.tally[id] = `${s.lines[id].length}/${s.goal} Karten · 🪙 ${s.chips[id]}`; };
   const fits = (line, i, year) => (i === 0 || line[i - 1] <= year) && (i === line.length || year <= line[i]);
   function draw(s) {
     s.song = s.deck.pop() ?? null;
     s.url = null;
     s.failed = false;
+    s.cover = null;
+    s.phase = 'place';
+    s.pick = null;
+    s.guess = null;
+    s.calls = [];
+    s.passed = [];
+  }
+  /** Wer darf jetzt noch „Hitster!“ rufen? */
+  const waiting = (s) => {
+    if (s.calls.length >= s.lines[turnOf(s)].length) return []; // alle anderen Stellen belegt
+    return s.order.filter((p) => p !== turnOf(s) && s.chips[p] > 0 && !s.passed.includes(p) && !s.calls.some((c) => c.id === p));
+  };
+  const insert = (line, year) => line.splice(line.findIndex((y) => y > year) >>> 0, 0, year);
+  const reveal = (s, id, right) => {
+    const [year, title, artist] = LIEDER[s.song];
+    s.last = { year, title, artist, cover: s.cover, right, id };
+  };
+  function advance(s, id) {
+    count(s);
+    if (s.lines[id].length >= s.goal) { end(s, [id], s.msg); return; }
+    draw(s);
+    if (s.song === null) end(s, best(s.order, (p) => s.lines[p].length), 'Alle Lieder gespielt.');
+    else s.turn = (s.turn + 1) % s.order.length;
+  }
+  function resolve(s) {
+    const id = turnOf(s);
+    const line = s.lines[id];
+    const [year, title, artist] = LIEDER[s.song];
+    const right = fits(line, s.pick, year);
+    const thief = right ? null : s.calls.find((c) => fits(line, c.i, year))?.id ?? null;
+    const bonus = s.guess && named(s.guess.title, title) && named(s.guess.artist, artist) && s.chips[id] < MAX_CHIPS;
+    reveal(s, id, right);
+    if (bonus) s.chips[id] += 1;
+    if (right) line.splice(s.pick, 0, year);
+    if (thief) insert(s.lines[thief], year);
+    s.msg = `${right ? '✅ Richtig' : '❌ Daneben'}: ${title} – ${artist} (${year})`
+      + (thief ? ` · {${thief}} schnappt sich die Karte!` : '')
+      + (bonus ? ` · {${id}} bekommt 1 🪙` : '');
+    if (thief && s.lines[thief].length >= s.goal) { count(s); end(s, [thief], s.msg); return; }
+    advance(s, id);
   }
   return {
     create(ids, rnd, settings = {}) {
       const deck = shuffle([...LIEDER.keys()], rnd);
-      const s = { ...base(ids), goal: settings.goal ?? 7, deck, lines: {}, last: null };
-      for (const id of ids) s.lines[id] = [LIEDER[deck.pop()][0]];
+      const s = { ...base(ids), goal: settings.goal ?? 7, deck, lines: {}, chips: {}, last: null };
+      for (const id of ids) {
+        s.lines[id] = [LIEDER[deck.pop()][0]];
+        s.chips[id] = 2;
+      }
       draw(s);
       count(s);
       return s;
@@ -611,48 +662,90 @@ export const hitster = (() => {
           s.msg = 'Die Musik lädt nicht. Der Gastgeber kann es nochmal versuchen.';
           return s;
         }
-        if (typeof move.url === 'string' && /^https:\/\/[a-z0-9.-]+\.apple\.com\//i.test(move.url)) s.url = move.url.slice(0, 500);
-        else {
+        if (typeof move.url === 'string' && /^https:\/\/[a-z0-9.-]+\.apple\.com\//i.test(move.url)) {
+          s.url = move.url.slice(0, 500);
+          if (typeof move.cover === 'string' && /^https:\/\/[a-z0-9.-]+\.mzstatic\.com\//i.test(move.cover)) s.cover = move.cover.slice(0, 500);
+        } else {
           s.msg = 'Zu diesem Lied gibt es keine Hörprobe – neues Lied.';
           draw(s);
           if (s.song === null) end(s, best(s.order, (p) => s.lines[p].length), 'Keine Lieder mehr.');
         }
         return s;
       }
-      must(state, id);
       const s = copy(state);
-      const line = s.lines[id];
-      if (move?.type !== 'place' || !isInt(move.i, 0, line.length)) fail('Wo soll das Lied hin?');
-      const [year, title, artist] = LIEDER[s.song];
-      const right = fits(line, move.i, year);
-      if (right) line.splice(move.i, 0, year);
-      s.last = { year, title, artist, right, id };
-      s.msg = `${right ? '✅ Richtig' : '❌ Daneben'}: ${title} – ${artist} (${year})`;
-      count(s);
-      if (line.length >= s.goal) end(s, [id], s.msg);
-      else {
-        draw(s);
-        if (s.song === null) end(s, best(s.order, (p) => s.lines[p].length), 'Alle Lieder gespielt.');
-        else s.turn = (s.turn + 1) % s.order.length;
+      if (s.over) fail('Das Spiel ist vorbei.');
+      if (s.phase === 'challenge') {
+        if (!waiting(s).includes(id)) fail('Du bist gerade nicht dran.');
+        if (move?.type === 'pass') s.passed.push(id);
+        else {
+          const line = s.lines[turnOf(s)];
+          if (move?.type !== 'hitster' || !isInt(move.i, 0, line.length)) fail('Wo soll das Lied hin?');
+          if (move.i === s.pick || s.calls.some((c) => c.i === move.i)) fail('Die Stelle ist schon belegt.');
+          s.chips[id] -= 1;
+          s.calls.push({ id, i: move.i });
+          s.msg = `🗣️ {${id}} ruft Hitster!`;
+          count(s);
+        }
+        if (!waiting(s).length) resolve(s);
+        return s;
       }
+      must(state, id);
+      const line = s.lines[id];
+      if (move?.type === 'skip') {
+        if (s.chips[id] < 1) fail('Dafür brauchst du 1 Chip.');
+        s.chips[id] -= 1;
+        const [year, title, artist] = LIEDER[s.song];
+        s.last = { year, title, artist, cover: s.cover, right: null, id };
+        s.msg = `⏭ {${id}} überspringt: ${title} – ${artist} (${year})`;
+        draw(s);
+        count(s);
+        if (s.song === null) end(s, best(s.order, (p) => s.lines[p].length), 'Alle Lieder gespielt.');
+        return s;
+      }
+      if (move?.type === 'buy') {
+        if (s.chips[id] < 3) fail('Dafür brauchst du 3 Chips.');
+        s.chips[id] -= 3;
+        const [year, title, artist] = LIEDER[s.song];
+        reveal(s, id, true);
+        insert(line, year);
+        s.msg = `🛒 {${id}} kauft die Karte: ${title} – ${artist} (${year})`;
+        advance(s, id);
+        return s;
+      }
+      if (move?.type !== 'place' || !isInt(move.i, 0, line.length)) fail('Wo soll das Lied hin?');
+      s.pick = move.i;
+      s.guess = { title: clean(move.title, 60), artist: clean(move.artist, 60) };
+      s.phase = 'challenge';
+      s.msg = `{${id}} hat getippt. Stimmt das? Sonst „Hitster!“ rufen.`;
+      if (!waiting(s).length) resolve(s);
       return s;
     },
+    actors: (s) => (s.over ? [] : s.phase === 'challenge' ? waiting(s) : [turnOf(s)]),
     auto(state, _id, rnd = Math.random) {
+      if (state.phase === 'challenge') return { type: 'pass' };
       const line = state.lines[turnOf(state)];
       const year = LIEDER[state.song][0];
       const right = [...Array(line.length + 1).keys()].find((i) => fits(line, i, year));
       return { type: 'place', i: rnd() < 0.55 ? right : Math.floor(rnd() * (line.length + 1)) };
     },
     view(state, id) {
-      const { deck, song, ...open } = state;
+      // Cover und Titelraten bleiben bis zum Aufdecken geheim
+      const { deck, song, cover, guess, ...open } = state;
       const lookup = id === HOST && !state.url && !state.failed && song !== null ? { song, title: LIEDER[song][1], artist: LIEDER[song][2] } : null;
       return { ...open, lookup };
     },
     removePlayer(state, id) {
       const s = copy(state);
+      const wasActive = turnOf(s) === id;
       drop(s, id);
       delete s.lines[id];
+      delete s.chips[id];
       if (!s.over && s.order.length < 2) end(s, [...s.order], 'Zu wenige Leute – Spiel beendet.');
+      if (!s.over && s.phase === 'challenge') {
+        s.calls = s.calls.filter((c) => c.id !== id);
+        if (wasActive) Object.assign(s, { phase: 'place', pick: null, guess: null, calls: [], passed: [] });
+        else if (!waiting(s).length) resolve(s);
+      }
       return s;
     },
   };
