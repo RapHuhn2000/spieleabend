@@ -11,7 +11,26 @@
   <script src="https://cdn.tailwindcss.com/3.4.16"></script>
   <link rel="stylesheet" href="./css/style.css">
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-  <script type="module" src="./js/main.js"></script>
+  <script type="module">
+    // Vor dem Start alle Dateien beim Server abgleichen. Sonst mischt der Browser nach einem
+    // Update alte und neue Dateien, und Mitspielende sehen verschiedene Stände.
+    const seen = new Set();
+    async function refresh(url) {
+      if (seen.has(url)) return;
+      seen.add(url);
+      const text = await (await fetch(url, { cache: 'no-cache' })).text();
+      const imports = [...text.matchAll(/(?:from|import)\s*['"](\.[^'"]+\.js)['"]/g)];
+      await Promise.all(imports.map((found) => refresh(new URL(found[1], url).href)));
+    }
+    const sheet = document.querySelector('link[rel="stylesheet"]');
+    try {
+      await Promise.all([refresh(new URL('./js/main.js', location.href).href), refresh(sheet.href)]);
+      sheet.replaceWith(sheet.cloneNode());
+    } catch (error) {
+      console.warn(error);
+    }
+    await import('./js/main.js');
+  </script>
 </head>
 <body>
   <header class="flex items-center justify-between gap-3 px-4 py-3 max-w-6xl mx-auto">
