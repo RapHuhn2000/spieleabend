@@ -47,3 +47,8 @@ export const best = (ids, value) => {
   const top = Math.max(...ids.map(value));
   return ids.filter((id) => value(id) === top);
 };
+
+/** Auflösung am Rundenende für alle sichtbar machen (siehe ui/showcase.js). */
+export function showcase(s, title, rows) {
+  s.show = { n: (s.show?.n ?? 0) + 1, title, rows: rows.filter((row) => row.cards.length) };
+}

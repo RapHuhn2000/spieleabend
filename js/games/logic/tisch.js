@@ -1,5 +1,5 @@
 // Regeln: Mäxchen, Schocken, Mau-Mau, Schwarzer Peter, Schwimmen.
-import { base, best, copy, drop, end, fail, isInt, must, pick, shuffle, turnOf } from './kit.js';
+import { base, best, copy, drop, end, fail, isInt, must, pick, shuffle, turnOf, showcase } from './kit.js';
 import { leave } from './brett.js';
 
 const roll = (rnd) => 1 + Math.floor(rnd() * 6);
@@ -264,6 +264,7 @@ export const maumau = (() => {
         s.drawn = false;
         if (!hand.length) {
           count(s);
+          showcase(s, `{${id}} ruft Mau-Mau!`, [{ id, label: 'letzte Karte', win: true, cards: [card] }]);
           end(s, [id], 'Mau-Mau!');
           return s;
         }
@@ -340,6 +341,7 @@ export const schwarzerpeter = (() => {
   function settle(s, rnd) {
     const left = s.order.filter(holding(s));
     if (left.length <= 1) {
+      if (left.length) showcase(s, `{${left[0]}} hat den Schwarzen Peter!`, [{ id: left[0], label: 'bleibt sitzen', cards: [...s.hands[left[0]]] }]);
       end(s, s.order.filter((id) => id !== left[0]), left.length ? `{${left[0]}} hat den Schwarzen Peter!` : 'Alle Paare sind weg.');
     } else if (!s.hands[s.order[s.turn]].length) advance(s, holding(s));
   }
@@ -429,6 +431,8 @@ export const schwimmen = (() => {
     s.last = players.map((id) => ({ id, points: points[id], hand: s.hands[id] }));
     for (const id of losers) s.lives[id] -= 1;
     s.msg = `${losers.map((id) => `{${id}}`).join(' & ')} ${losers.length > 1 ? 'verlieren' : 'verliert'} ein Leben.`;
+    showcase(s, s.msg, [...players].sort((a, b) => points[b] - points[a])
+      .map((id) => ({ id, label: `${points[id]} Punkte`, win: !losers.includes(id), cards: [...s.hands[id]] })));
     s.round += 1;
     count(s);
     const left = s.order.filter(alive(s));

@@ -114,7 +114,8 @@ export const slfView = standard(({ keep, api }) => {
   return paint;
 });
 
-export const cahView = standard(() => ({ state, me, mine, name, stage, send }) => {
+export const cahView = standard(() => {
+  const paint = ({ state, me, mine, name, stage, send }) => {
   const judge = state.judgeId === me;
   stage.append(el('div', 'bigcard black', state.question));
   if (state.last) stage.append(el('p', 'caption', `Zuletzt: „${state.last.card}“ von ${name(state.last.id)}`));
@@ -128,6 +129,10 @@ export const cahView = standard(() => ({ state, me, mine, name, stage, send }) =
     stage.append(el('p', 'caption', judge ? 'Welche Antwort ist die beste?' : `${name(state.judgeId)} wählt…`));
     stage.append(row('answers', ...state.cards.map((card, i) => make(judge ? 'button' : 'div', 'bigcard', card, () => send({ type: 'choose', i })))));
   }
+  };
+  // In der Auflösung liegt die Gewinnerkarte groß aus
+  paint.face = (card) => el('div', 'bigcard', card);
+  return paint;
 });
 
 const ROLE = {

@@ -167,13 +167,16 @@ function meldView({ face, extra, accepts, canLay, aside }) {
       if (hint) keep.append(el('p', 'goal', hint));
       if (mine && state.drawn && chosen !== null) keep.append(act(el('button', 'btn primary', 'Abwerfen'), () => send({ type: 'discard', i: chosen })));
     };
-    return (data) => {
+    const paint = (data) => {
       ctx = data;
       chosen = null;
       draw();
       known = data.state.hand;
       extra(data);
     };
+    // Auflösung am Rundenende mit den Karten dieses Spiels
+    paint.face = (card) => face(card);
+    return paint;
   });
 }
 

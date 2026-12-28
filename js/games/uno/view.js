@@ -1,6 +1,7 @@
 // UNO-Oberfläche: Ablagestapel, Nachziehstapel, eigene Hand, Farbwahl.
 import { el } from '../../ui/dom.js';
 import { fits } from './logic.js';
+import { showcase } from '../../ui/showcase.js';
 import { motion } from '../../ui/motion.js';
 
 const COLORS = [['#e5303f', 'Rot'], ['#f4b400', 'Gelb'], ['#27a046', 'Grün'], ['#1f6fe0', 'Blau']];
@@ -41,6 +42,7 @@ export default function mount(root, api) {
   let seq = null;
   let wasOver = null;
   const moving = motion(root);
+  const reveal = showcase();
 
   function update({ state, players, me, isHost }) {
     const player = (id) => players.find((p) => p.id === id);
@@ -119,9 +121,10 @@ export default function mount(root, api) {
     }));
 
     moving.play();
+    reveal.update(state.show, { face: (card) => face(card), name, text: (value) => String(value ?? '').replace(/\{(p\d+)\}/g, (_, id) => name(id)) });
     seq = state.seq;
     wasOver = state.over;
   }
 
-  return { update, destroy: () => root.replaceChildren() };
+  return { update, destroy: () => { reveal.close(); root.replaceChildren(); } };
 }

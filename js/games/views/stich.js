@@ -28,7 +28,7 @@ export const stichView = standard((parts) => {
     };
 
     if (state.trick.length) {
-      stage.append(row('cards', ...state.trick.map((play) => row('played', playingCard(play.card), el('span', 'who', name(play.id))))));
+      stage.append(row('cards', ...state.trick.map((play) => row(`played ${state.trick.length === state.order.length && play.id === state.order[state.turn] ? 'winner' : ''}`, playingCard(play.card), el('span', 'who', name(play.id))))));
     } else if (state.phase === 'play') stage.append(el('p', 'caption', 'Leerer Tisch'));
     if (state.team === 'Re' || state.team === 'Kontra') stage.append(el('p', 'caption', `Du spielst ${state.team}`));
     if (state.team === true) stage.append(el('p', 'caption', 'Du gehörst zum Spielerteam'));

@@ -1,5 +1,5 @@
 // Regeln: Galgenmännchen, Stadt Land Fluss, Böse Karten, Werwolf, Codenames, Hitster.
-import { base, best, copy, drop, end, fail, isInt, must, pick, shuffle, turnOf } from './kit.js';
+import { base, best, copy, drop, end, fail, isInt, must, pick, shuffle, turnOf, showcase } from './kit.js';
 import { BEGRIFFE, CODEWOERTER, KATEGORIEN, LIEDER, PACKS } from './woerter.js';
 
 const clean = (value, max = 40) => String(value ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
@@ -256,6 +256,7 @@ export const cah = (() => {
         s.score[win.id] += 1;
         s.last = { question: s.question, card: win.card, id: win.id };
         s.msg = `Punkt für {${win.id}}!`;
+        showcase(s, s.question, [{ id: win.id, label: 'gewinnt', win: true, cards: [win.card] }]);
         s.used.push(...s.played.map((p) => p.card));
         for (const p of s.order) refill(s, p, rnd);
         if (s.score[win.id] >= s.goal) end(s, [win.id], s.msg);

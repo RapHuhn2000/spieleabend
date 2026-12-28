@@ -1,6 +1,7 @@
 // Gemeinsamer Rahmen für Spielansichten: Status, Spielfläche, Knöpfe, Punktestand.
 import { el } from '../../ui/dom.js';
 import { motion } from '../../ui/motion.js';
+import { showcase } from '../../ui/showcase.js';
 
 const SUITS = ['♣', '♠', '♥', '♦'];
 
@@ -68,6 +69,7 @@ export function standard(build) {
     root.append(status, info, table, stage, keep, controls, scores);
     const paint = build({ table, stage, keep, controls, api });
     const moving = motion(root);
+    const reveal = showcase();
 
     let last = '';
     let message = null;
@@ -125,11 +127,12 @@ export function standard(build) {
 
       if (message !== null && state.msg !== message) info.animate([{ opacity: 0, translate: '0 8px' }, { opacity: 1, translate: '0 0' }], { duration: 300 });
       moving.play();
+      reveal.update(state.show, { face: paint.face ?? ((card) => playingCard(card)), name, text });
       message = state.msg;
       wasOver = state.over;
       wasMine = mine;
     }
 
-    return { update, destroy: () => { paint.destroy?.(); root.replaceChildren(); } };
+    return { update, destroy: () => { reveal.close(); paint.destroy?.(); root.replaceChildren(); } };
   };
 }

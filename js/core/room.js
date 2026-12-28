@@ -14,7 +14,9 @@ export const MAX_PLAYERS = 10;
 export const OFFLINE_AFTER = 20000;
 const CHAT_KEEP = 50;
 const CHAT_LENGTH = 200;
-export const BOT_DELAY = 1400;
+export const BOT_DELAY = 1900;
+// Zusätzliche Pause, damit man Stich und Auflösung ansehen kann
+export const SHOW_PAUSE = 4500;
 const BOT_NAMES = ['Bolt', 'Pixel', 'Krümel', 'Zahnrad', 'Flocke', 'Turbo', 'Keks', 'Funke', 'Nudel', 'Rakete'];
 const TIME_OPTION = { key: 'time', label: 'Zeit pro Zug', choices: [[0, 'ohne'], [20, '20 s'], [45, '45 s'], [90, '90 s']], default: 0 };
 
@@ -213,6 +215,14 @@ export function tick(room, now, rnd) {
     match.since = now;
     match.botAt = now;
     return false;
+  }
+  // Voller Stich oder neue Auflösung: die Bots warten einen Moment
+  const { show, trick, order } = match.state;
+  const moment = `${show?.n ?? 0}|${trick && trick.length === order.length ? JSON.stringify(trick) : ''}`;
+  if (moment !== (match.moment ?? '0|')) {
+    match.moment = moment;
+    if (moment !== `${show?.n ?? 0}|`) match.botAt = now + SHOW_PAUSE / 2;
+    else if (show) match.botAt = now + SHOW_PAUSE;
   }
   const actors = actorsOf(game, match.state);
   const bot = actors.find((id) => find(room, id)?.bot);

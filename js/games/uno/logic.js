@@ -110,6 +110,7 @@ export function action(state, id, move, rnd) {
   if (!hand.length) {
     s.over = true;
     s.winner = id;
+    s.show = { n: 1, title: `{${id}} hat keine Karten mehr!`, rows: [{ id, label: 'letzte Karte', win: true, cards: [card] }] };
     return s;
   }
   if (hand.length === 1 && !s.said[id]) s.catchable = id;

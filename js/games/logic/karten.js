@@ -1,5 +1,5 @@
 // Regeln: Phase 10, Rommé, Poker (Texas Hold'em).
-import { base, best, copy, drop, end, fail, isInt, must, shuffle, turnOf } from './kit.js';
+import { base, best, copy, drop, end, fail, isInt, must, shuffle, turnOf, showcase } from './kit.js';
 
 /* ---------- Phase 10 ---------- */
 export const phase10 = (() => {
@@ -85,6 +85,10 @@ export const phase10 = (() => {
     }
     const done = s.order.filter((id) => s.phaseOf[id] > s.goal);
     s.msg = out ? `{${out}} hat die Runde beendet.` : 'Runde ohne Sieger beendet.';
+    if (out) {
+      const laid = s.groups.filter((g) => g.owner === out).flatMap((g) => g.cards);
+      showcase(s, s.msg, [{ id: out, label: 'Gewinnerkarten', win: true, cards: laid.length ? laid : s.pile.slice(-1) }]);
+    }
     if (done.length || s.round >= 40) {
       const pool = done.length ? done : best(s.order, (id) => s.phaseOf[id]);
       end(s, best(pool, (id) => -s.score[id]), s.msg);
@@ -364,7 +368,11 @@ export const romme = (() => {
         if (s.hands[id].length) s.turn = (s.turn + 1) % s.order.length;
       } else fail('Zieh zuerst, wirf zum Schluss eine Karte ab.');
       count(s);
-      if (!s.hands[id].length) end(s, [id], `{${id}} hat keine Karten mehr!`);
+      if (!s.hands[id].length) {
+        const laid = s.groups.filter((g) => g.owner === id).flatMap((g) => g.cards);
+        showcase(s, `{${id}} hat keine Karten mehr!`, [{ id, label: 'Gewinnerkarten', win: true, cards: [...laid, ...s.pile.slice(-1)] }]);
+        end(s, [id], `{${id}} hat keine Karten mehr!`);
+      }
       else if (s.turns > 300) end(s, byPoints(s), 'Sehr lange Runde – die wenigsten Punkte gewinnen.');
       return s;
     },
@@ -519,6 +527,11 @@ export const poker = (() => {
     const top = best(live, (id) => ranked.get(id).power);
     s.msg = `${top.map((id) => `{${id}}`).join(' & ')} gewinnt ${top.reduce((n, id) => n + (won[id] ?? 0), 0)} Chips${live.length > 1 ? ` mit ${ranked.get(top[0]).name}` : ''}.`;
     s.last = live.length > 1 ? { board: s.board, hands: live.map((id) => ({ id, cards: s.hands[id], name: ranked.get(id).name })) } : null;
+    showcase(s, s.msg, [
+      ...[...live].sort((a, b) => ranked.get(b).power > ranked.get(a).power ? 1 : -1)
+        .map((id) => ({ id, label: ranked.get(id).name, win: top.includes(id), cards: s.hands[id] })),
+      { label: 'Tisch', cards: s.board },
+    ]);
     s.round += 1;
     const rich = s.order.filter((id) => s.chips[id] > 0);
     if (rich.length < 2 || s.round > s.limit) {

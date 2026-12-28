@@ -1,5 +1,5 @@
 // Stichspiele: Skat, Doppelkopf, Schafkopf. Farben: 0 ♣, 1 ♠, 2 ♥, 3 ♦.
-import { base, best, copy, end, fail, isInt, must, shuffle, turnOf } from './kit.js';
+import { base, best, copy, end, fail, isInt, must, shuffle, turnOf, showcase } from './kit.js';
 
 const AUGEN = { A: 11, 10: 10, K: 4, Q: 3, J: 2 };
 export const augen = (card) => AUGEN[card.r] ?? 0;
@@ -111,6 +111,10 @@ const count = (s) => {
 
 /** Nach einer Runde: neu geben oder Sieger bestimmen. */
 function nextRound(s, msg, rnd, deal) {
+  if (s.lastTrick?.length) {
+    const winner = s.order[s.turn];
+    showcase(s, msg, [{ id: winner, label: 'letzter Stich', win: true, cards: s.lastTrick.map((p) => p.card) }]);
+  }
   s.round += 1;
   if (s.round > s.rounds) {
     end(s, best(s.order, (id) => s.score[id]), msg);
