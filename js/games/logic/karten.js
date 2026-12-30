@@ -124,13 +124,11 @@ export const phase10 = (() => {
     s.groups = [];
     s.laid = {};
     s.skipped = [];
-    s.blocked = [];
     s.drawn = false;
     s.turns = 0;
     // Links vom Geber beginnt; eine offene Aussetzen-Karte trifft gleich diese Person
     s.turn = (s.dealer + 1) % s.order.length;
     if (first.skip) {
-      s.blocked.push(s.order[s.turn]);
       s.turn = (s.turn + 1) % s.order.length;
     }
   }
@@ -167,16 +165,13 @@ export const phase10 = (() => {
       const at = s.skipped.indexOf(s.order[s.turn]);
       if (at < 0) return;
       s.skipped.splice(at, 1);
-      s.blocked.push(s.order[s.turn]);
     }
   }
 
   const need = (s, id) => PHASES[s.phaseOf[id] - 1];
-  // Niemand setzt zweimal hintereinander aus
-  const skippable = (s, id) => s.order.filter((p) => p !== id && !s.skipped.includes(p) && !s.blocked.includes(p));
 
   return {
-    PHASES, find, check, suggest, accepts, ends, phaseText, need, skippable,
+    PHASES, find, check, suggest, accepts, ends, phaseText, need,
     create(ids, rnd, settings = {}) {
       const s = { ...base(ids), goal: settings.goal ?? 10, round: 1, dealer: ids.length - 1, phaseOf: Object.fromEntries(ids.map((id) => [id, 1])), score: Object.fromEntries(ids.map((id) => [id, 0])) };
       deal(s, rnd);
@@ -227,17 +222,11 @@ export const phase10 = (() => {
         if (!card) fail('Welche Karte?');
         hand.splice(move.i, 1);
         s.pile.push(card);
-        // Nach einem eigenen Zug darf man wieder zum Aussetzen gezwungen werden
-        s.blocked = s.blocked.filter((p) => p !== id);
+        // Aussetzen trifft immer die nächste Person in der Reihenfolge
         if (card.skip) {
-          const others = skippable(s, id);
-          if (move.target !== undefined && !others.includes(move.target)) fail('Diese Person kann gerade nicht aussetzen.');
           const next = s.order[(s.turn + 1) % s.order.length];
-          const victim = move.target ?? (others.includes(next) ? next : others[0]);
-          if (victim) {
-            s.skipped.push(victim);
-            s.msg = `{${victim}} muss aussetzen.`;
-          } else s.msg = 'Die Aussetzen-Karte verfällt: zweimal hintereinander setzt niemand aus.';
+          s.skipped.push(next);
+          s.msg = `{${next}} muss aussetzen.`;
         }
         if (!hand.length) finishRound(s, id, rnd);
         else nextTurn(s, rnd);

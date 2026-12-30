@@ -165,10 +165,10 @@ test('Regeltreue: Phase 10, +4, Schiffe', () => {
   const first = s.order[s.turn];
   s.drawn = true;
   s.hands[first] = [{ skip: true }, { n: 1, c: 0 }];
-  s.blocked = [];
-  const target = s.order.find((p) => p !== first && p !== s.order[(s.turn + 1) % 3]);
-  const after = p10.action(s, first, { type: 'discard', i: 0, target }, Math.random);
-  assert.ok(after.skipped.includes(target) || after.blocked.includes(target), 'die gewählte Person setzt aus');
+  const next = s.order[(s.turn + 1) % 3];
+  const after = p10.action(s, first, { type: 'discard', i: 0 }, Math.random);
+  assert.equal(p10.turnOf(after), s.order[(s.turn + 2) % 3], 'die nächste Person setzt aus');
+  assert.match(after.msg, new RegExp(next));
 
   const uno = getGame('uno');
   const u = uno.create(['a', 'b'], Math.random);
@@ -351,16 +351,15 @@ test('Phase 10: eigene Anordnung bestimmt, wofür der Joker steht', () => {
   assert.equal(phase10.suggest(hand, needs)[0].length, 4);
 });
 
-test('Phase 10: Aussetzen zu zweit gibt demselben Platz einen neuen Zug mit neuem Zähler', () => {
+test('Phase 10: Aussetzen wirkt auch mehrmals hintereinander', () => {
   const game = getGame('phase10');
-  const s = game.create(['a', 'b'], () => 0.5);
-  s.turn = 0; s.drawn = true; s.blocked = []; s.skipped = [];
+  let s = game.create(['a', 'b'], () => 0.5);
+  s.turn = 0; s.skipped = [];
   s.hands.a = [{ skip: true }, { skip: true }, { n: 1, c: 0 }];
-  const next = game.action(s, 'a', { type: 'discard', i: 0 }, () => 0.5);
-  assert.equal(next.turn, 0);
-  assert.ok(next.turns > s.turns);
-  next.drawn = true;
-  const again = game.action(next, 'a', { type: 'discard', i: 0 }, () => 0.5);
-  assert.equal(again.turn, 1);
-  assert.match(again.msg, /verfällt/);
+  for (let i = 0; i < 2; i++) {
+    s.drawn = true;
+    s = game.action(s, 'a', { type: 'discard', i: 0 }, () => 0.5);
+    assert.equal(s.turn, 0, 'b setzt aus, a ist wieder dran');
+    assert.equal(s.turns, i + 1);
+  }
 });

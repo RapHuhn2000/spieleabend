@@ -159,11 +159,9 @@ function draggable(node, hand, { start: begin, end, sort, targets }) {
 }
 
 /** Ablage-Spiele: ziehen, auslegen, Karte antippen und dann abwerfen oder anlegen. */
-function meldView({ face, extra, accepts, ends, canLay, aside, victims, staging }) {
+function meldView({ face, extra, accepts, ends, canLay, aside, staging }) {
   return standard((parts) => {
     let chosen = null;
-    // Stelle der Aussetzen-Karte, für die noch eine Person gewählt werden muss
-    let skipping = null;
     let ctx = null;
     const order = handOrder();
     // Solange eine Karte in der Luft ist, wird nicht neu gezeichnet
@@ -267,9 +265,7 @@ function meldView({ face, extra, accepts, ends, canLay, aside, victims, staging 
       }
       const needsStage = staging && mine && state.drawn && !state.laid[ctx.me];
       if (!needsStage) staged = null;
-      const discard = (i) => {
-        if (victims?.(ctx, state.hand[i]).length > 1) { skipping = i; redraw(); } else send({ type: 'discard', i });
-      };
+      const discard = (i) => send({ type: 'discard', i });
       const stack = face(null, mine && !state.drawn ? { onClick: () => send({ type: 'draw', from: 'stack' }) } : {});
       stack.classList.add('stack');
       board.append(row(`cards piles ${mine && !state.drawn ? 'ready' : ''}`, stack,
@@ -342,22 +338,13 @@ function meldView({ face, extra, accepts, ends, canLay, aside, victims, staging 
         }));
       }
       if (hint) keep.append(el('p', 'goal', hint));
-      // Vorher sagen, wenn die Aussetzen-Karte gerade nichts bewirkt
-      if (mine && state.drawn && victims && state.hand[chosen]?.skip && !victims(ctx, state.hand[chosen]).length) {
-        keep.append(el('p', 'goal', '⚠️ Gerade setzt niemand aus: zweimal hintereinander geht nicht.'));
-      }
       if (mine && state.drawn && chosen !== null) keep.append(act(el('button', 'btn primary', 'Abwerfen'), () => discard(chosen)));
-      if (mine && skipping !== null) {
-        keep.append(el('p', 'goal', 'Wer muss aussetzen?'));
-        keep.append(row('cards', ...victims(ctx, state.hand[skipping]).map((pid) => act(el('button', 'btn', name(pid)), () => send({ type: 'discard', i: skipping, target: pid })))));
-      }
     };
     paint = (data) => {
       // Die Probeauslage bleibt, solange sich die eigene Hand nicht ändert
       if (JSON.stringify(data.state.hand) !== JSON.stringify(known)) { staged = null; pick = null; }
       ctx = data;
       chosen = null;
-      skipping = null;
       draw();
       known = data.state.hand;
       extra?.(data);
@@ -376,7 +363,6 @@ export const phaseView = meldView({
   ends: p10.ends,
   canLay: ({ state, me }) => !!state.laid[me],
   aside: phaseCard,
-  victims: ({ state, me }, card) => (card?.skip ? p10.skippable(state, me) : []),
   staging: {
     need: p10.need, check: p10.check, suggest: p10.suggest,
     title: ([type, size]) => (type === 'color' ? `${size} Karten einer Farbe` : type === 'run' ? `Folge aus ${size}` : `${size} gleiche`),
