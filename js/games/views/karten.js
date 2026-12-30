@@ -74,6 +74,14 @@ function handOrder() {
       return order;
     },
     move(from, to) { wanted.splice(to, 0, ...wanted.splice(from, 1)); },
+    /** Einmal nach rank (Liste je Karte) ordnen; danach kann man weiter selbst ziehen. */
+    by(hand, rank) {
+      const sorted = [...hand].sort((a, b) => {
+        const [x, y] = [rank(a), rank(b)];
+        return x[0] - y[0] || x[1] - y[1];
+      });
+      wanted = sorted.map(key);
+    },
   };
 }
 
@@ -159,7 +167,7 @@ function draggable(node, hand, { start: begin, end, sort, targets }) {
 }
 
 /** Ablage-Spiele: ziehen, auslegen, Karte antippen und dann abwerfen oder anlegen. */
-function meldView({ face, extra, accepts, ends, canLay, aside, staging }) {
+function meldView({ face, extra, accepts, ends, canLay, aside, staging, sorts }) {
   return standard((parts) => {
     let chosen = null;
     let ctx = null;
@@ -323,6 +331,9 @@ function meldView({ face, extra, accepts, ends, canLay, aside, staging }) {
         hand.append(node);
       });
       stage.append(hand);
+      if (sorts && state.hand.length > 1) {
+        stage.append(row('cards sorts', ...sorts.map(([label, rank]) => act(el('button', 'btn', label), () => { order.by(state.hand, rank); redraw(); }))));
+      }
       // Die Ablage ist immer Ziel zum Abwerfen
       const pile = stage.querySelector('.piles').children[1];
       targets.push({ node: pile, add: () => ({ type: 'discard' }) });
@@ -363,6 +374,11 @@ export const phaseView = meldView({
   ends: p10.ends,
   canLay: ({ state, me }) => !!state.laid[me],
   aside: phaseCard,
+  // Joker und Aussetzen stehen immer rechts
+  sorts: [
+    ['🔢 Nach Zahlen', (c) => (c.wild ? [13, 0] : c.skip ? [14, 0] : [c.n, c.c])],
+    ['🎨 Nach Farbe', (c) => (c.wild ? [4, 0] : c.skip ? [5, 0] : [c.c, c.n])],
+  ],
   staging: {
     need: p10.need, check: p10.check, suggest: p10.suggest,
     title: ([type, size]) => (type === 'color' ? `${size} Karten einer Farbe` : type === 'run' ? `Folge aus ${size}` : `${size} gleiche`),
