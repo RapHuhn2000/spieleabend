@@ -20,6 +20,7 @@ function simulate(game, players, leaveAt = -1) {
       state = game.removePlayer(state, state.order[0]);
       if (state.over) break;
     }
+    if (game.step) { state = game.step(state, rnd); if (state.over) break; }
     if (game.hideClock && step % 7 === 6) { state = game.expire(state, rnd); continue; }
     const actors = actorsOf(game, state);
     if (!actors.length) {

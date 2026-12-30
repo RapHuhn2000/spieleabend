@@ -202,6 +202,13 @@ export default {
     'Mit „Hier ist es!“ wird der Tipp abgegeben.',
     'Je näher am Ziel, desto mehr Punkte – höchstens 5000 pro Runde.',
   ],
+  knall: [
+    'Als letzte Figur übrig bleiben und so die Runden gewinnen.',
+    'Lauf mit den Pfeilen und leg mit 💣 eine Bombe. Nach kurzer Zeit explodiert sie in vier Richtungen.',
+    'Kisten lassen sich wegsprengen. Darunter liegen manchmal mehr Bomben 💣, mehr Reichweite 🔥 oder Tempo 👟.',
+    'Wer im Feuer steht, ist für diese Runde raus – auch durch die eigene Bombe.',
+    'Dauert eine Runde sehr lange, fallen Bomben vom Himmel.',
+  ],
   galgen: [
     'Das geheime Wort erraten, bevor der Galgen fertig ist.',
     'Für jeden Buchstaben gibt es einen Strich.',

@@ -4,6 +4,8 @@ import * as zeichnen from './logic/zeichnen.js';
 import * as wortbombe from './logic/wortbombe.js';
 import * as meme from './logic/meme.js';
 import * as geo from './logic/geo.js';
+import * as knall from './logic/knall.js';
+import { knallView } from './views/knall.js';
 import { geoView } from './views/geo.js';
 import { turnOf } from './logic/kit.js';
 import * as ansicht from './views/party.js';
@@ -28,6 +30,13 @@ const runden = (label, values, fallback) => option('rounds', label, values.map((
 const sekunden = (values, fallback) => option('seconds', 'Zeit', values.map((v) => [v, `${v} s`]), fallback);
 
 export default [
+  spiel(knall, 'knall', 'Knallkiste', '🧨', 'Laufen, legen, in Deckung', 2, 10, knallView, {
+    ownClock: true,
+    bots: false,
+    step: knall.step,
+    clockKey: knall.clockKey,
+    options: [{ key: 'goal', label: 'Siege zum Gewinnen', choices: [[1, '1'], [3, '3'], [5, '5']], default: 3 }],
+  }),
   spiel(geo, 'geo', 'Wo ist das?', '🌍', 'Foto ansehen, auf der Karte tippen', 2, 10, geoView, {
     ownClock: true,
     bots: false,

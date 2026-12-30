@@ -68,6 +68,8 @@ test('Jedes Spiel läuft bis zum Ende', () => {
     handle(r, 'p1', { t: 'start' }, 0, rnd);
     let steps = 0;
     while (!r.match.state.over && steps++ < 20000) {
+      if (game.step) r.match.state = game.step(r.match.state, rnd);
+      if (r.match.state.over) break;
       if (game.hideClock && steps % 7 === 0) { r.match.state = game.expire(r.match.state, rnd); continue; }
       const actors = actorsOf(game, r.match.state);
       const id = actors[0];

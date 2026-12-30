@@ -128,7 +128,7 @@ export function startHost({ room, fresh, onState, onStatus, onError, onFatal }) 
     } catch (error) {
       console.error(error);
     }
-  }, 500);
+  }, 100);
 
   open();
 

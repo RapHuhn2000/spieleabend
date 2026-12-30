@@ -211,6 +211,11 @@ export function tick(room, now, rnd) {
   const match = room.match;
   if (!match || match.state.over) return false;
   const game = getGame(match.gameId);
+  // Echtzeit-Spiele rechnen in jedem Takt selbst weiter
+  if (game.step) {
+    setState(match, game.step(match.state, rnd));
+    return true;
+  }
   if (match.since === null) {
     match.since = now;
     match.botAt = now;
