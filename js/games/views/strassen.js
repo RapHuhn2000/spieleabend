@@ -33,6 +33,8 @@ export const strassenView = standard(({ table }) => {
   let selected = null;
   let trade = null;
   let estateOpen = false;
+  // Auf kleinen Bildschirmen: Brett vergrößern und darin wischen
+  let zoom = false;
   let ctx = null;
   // Stand beim letzten Zeichnen, damit nur Neues animiert wird
   let last = null;
@@ -129,6 +131,7 @@ export const strassenView = standard(({ table }) => {
         cell.append(stripe);
       } else cell.append(el('span', 'sk-icon', ICONS[f.type]));
       cell.append(el('span', 'sk-name', nameOf(state, i)));
+      if (f.price || f.amount) cell.append(el('span', 'sk-price', `${f.price ?? f.amount} €`));
       if (owner) {
         const mark = el('i', 'sk-owner');
         mark.style.background = owner.color;
@@ -243,8 +246,12 @@ export const strassenView = standard(({ table }) => {
     stage.replaceChildren();
     keep.replaceChildren();
     const table = board();
-    stage.append(table);
+    const frame = el('div', `sk-frame${zoom ? ' zoomed' : ''}`);
+    frame.append(table);
+    stage.append(act(zoom ? '🔍 Ganzes Brett' : '🔍 Brett vergrößern', () => { zoom = !zoom; draw(); }, 'sk-zoom'), frame);
     animate(table);
+    // Vergrößert zur Figur hinscrollen, die dran ist
+    if (zoom) frame.querySelector('.here')?.scrollIntoView?.({ block: 'nearest', inline: 'center' });
     const bar = el('div', 'cards sk-actions');
     const { phase } = state;
     if (phase === 'auction') {
@@ -256,7 +263,7 @@ export const strassenView = standard(({ table }) => {
       const list = (items) => items.map((i) => nameOf(state, i)).join(', ') || 'nichts';
       keep.append(el('p', 'goal', `${name(from)} gibt ${name(to)}: ${list(give)}${money > 0 ? ` und ${money} €` : ''} – und möchte: ${list(take)}${money < 0 ? ` und ${-money} €` : ''}`));
     }
-    if (phase === 'debt') keep.append(el('p', 'goal', `${name(state.debts[0].who)} muss ${state.debts[0].amount} € aufbringen.`));
+    if (phase === 'debt' && state.debts.length) keep.append(el('p', 'goal', `${name(state.debts[0].who)} muss ${state.debts[0].amount} € aufbringen.`));
     if (mine) {
       const cash = state.money[me];
       if (phase === 'roll') {

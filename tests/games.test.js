@@ -458,6 +458,7 @@ test('Straßenkönig: Kaufen, Versteigern, Bauen, Tauschen, Pleite', () => {
   assert.equal(s.phase, 'debt');
   s = g.action(s, 'b', { type: 'bankrupt' }, Math.random);
   assert.deepEqual([s.over, s.winners], [true, ['a']]);
+  assert.equal(s.phase, 'over');
 
   let t = g.create(['a', 'b', 'c'], Math.random);
   t.owner[1] = 'a';

@@ -860,14 +860,14 @@ body.screen .game:focus-visible { transform: scale(1.05); }
 .phasecard em { font-size: 1.25rem; }
 
 /* ---------- Straßenkönig ---------- */
-.strassen-dice { display: flex; justify-content: center; gap: 1.5rem; --die: 3rem; }
-.sk-board { display: grid; grid-template-columns: 1.4fr repeat(9, 1fr) 1.4fr; grid-template-rows: 1.4fr repeat(9, 1fr) 1.4fr; gap: 2px; width: min(100%, 46rem, 92vh); aspect-ratio: 1; margin: 0 auto; padding: 3px; background: #0c2b20; border-radius: .6rem; container-type: inline-size; }
+.strassen-dice { display: flex; flex-direction: row; justify-content: center; gap: 1.5rem; --die: 3rem; padding-block: .6rem; min-height: 0; }
+.sk-board { display: grid; grid-template-columns: 1.4fr repeat(9, 1fr) 1.4fr; grid-template-rows: 1.4fr repeat(9, 1fr) 1.4fr; gap: 2px; width: min(100%, 46rem, 92vh); flex: none; align-self: center; aspect-ratio: 1; margin: 0 auto; padding: 3px; background: #0c2b20; border-radius: .6rem; container-type: inline-size; }
 .sk-field { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 0; min-height: 0; overflow: hidden; border: 0; padding: 0; background: #eef4e6; color: #17231c; border-radius: 2px; cursor: pointer; }
 .sk-field.selected { outline: 3px solid #ffc53d; outline-offset: -3px; }
 .sk-field.pledged { filter: grayscale(1) brightness(.75); }
 .sk-stripe { display: block; width: 100%; height: 26%; flex: none; font-style: normal; font-size: 1.7cqw; line-height: 1.6; color: #fff; text-shadow: 0 0 2px #000; text-align: center; }
 .sk-icon { font-size: 3cqw; line-height: 1.2; }
-.sk-name { flex: 1; display: flex; align-items: center; text-align: center; font-size: 1.35cqw; line-height: 1.1; font-weight: 700; overflow-wrap: anywhere; hyphens: auto; padding: 0 1px; }
+.sk-name { flex: 1; display: flex; align-items: center; text-align: center; font-size: 1.35cqw; line-height: 1.1; font-weight: 700; overflow-wrap: break-word; hyphens: auto; padding: 0 1px; }
 .sk-owner { display: block; width: 100%; height: 12%; flex: none; }
 .sk-tokens { position: absolute; inset: 0; display: flex; flex-wrap: wrap; align-content: center; justify-content: center; pointer-events: none; }
 .sk-tokens .ava { font-size: 2.6cqw; margin: 0; background: #fff; border-width: .35cqw; box-shadow: 0 1px 3px #0009; }
@@ -919,3 +919,25 @@ body.tv .sk-board { width: min(100%, 36rem); }
 @keyframes sk-flip { from { transform: perspective(600px) rotateY(90deg); opacity: 0; } }
 @keyframes sk-rise { 0% { opacity: 0; transform: translate(-50%, 2cqw) scale(.6); } 15% { opacity: 1; transform: translate(-50%, 0) scale(1.15); } 80% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -8cqw); } }
 @media (prefers-reduced-motion: reduce) { .sk-field.here, .sk-emblem, .sk-tokens .ava.active { animation: none; } }
+.sk-name { align-self: stretch; min-width: 0; justify-content: center; font-size: 1.25cqw; }
+@media (max-width: 640px) { .sk-name { font-size: 0; } }
+.sk-price { flex: none; font-size: 1.35cqw; font-weight: 800; line-height: 1.5; opacity: .85; white-space: nowrap; }
+.sk-stripe { height: 22%; }
+.sk-icon { font-size: 2.6cqw; }
+@media (max-width: 640px) { .sk-price { font-size: 2.1cqw; } .sk-stripe { height: 34%; } .sk-icon { font-size: 4cqw; } }
+
+/* Großes Brett: Chat rutscht darunter, der Spielrahmen wird schmal */
+#room:has(#game[data-game="strassen"]:not([hidden])) { grid-template-columns: minmax(0, 1fr); }
+#game[data-game="strassen"] .stage:not(.tray) { padding: 4px; border-width: 4px; gap: 6px; perspective: none; }
+.sk-frame { align-self: stretch; display: flex; justify-content: center; }
+.sk-board { width: min(100%, 62rem, 94vh); grid-template-columns: 1.6fr repeat(9, 1fr) 1.6fr; grid-template-rows: 1.6fr repeat(9, 1fr) 1.6fr; }
+.sk-zoom { display: none; }
+@media (max-width: 900px) {
+  .sk-zoom { display: inline-block; }
+  .sk-frame.zoomed { display: block; overflow: auto; max-height: 75vh; -webkit-overflow-scrolling: touch; }
+  .sk-frame.zoomed .sk-board { width: 230%; max-width: none; }
+  .sk-frame.zoomed .sk-name { font-size: 1.3cqw; }
+  .sk-frame.zoomed .sk-price { font-size: 1.35cqw; }
+}
+body.tv .sk-board { width: min(100%, 36rem); }
+body.screen .sk-board { width: min(100%, 40rem); }

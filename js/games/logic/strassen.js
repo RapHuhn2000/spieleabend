@@ -261,7 +261,7 @@ function openAuction(s, field) {
 /** Nach jedem Zug: was ist als Nächstes dran? */
 function settle(s, rnd) {
   if (s.over) return;
-  if (s.order.length < 2) { end(s, [...s.order], 'Alle anderen sind pleite.'); return; }
+  if (s.order.length < 2) { s.phase = 'over'; end(s, [...s.order], 'Alle anderen sind pleite.'); return; }
   if (s.debts.length) { s.phase = 'debt'; return; }
   if (s.walk) {
     const { id, steps } = s.walk;
