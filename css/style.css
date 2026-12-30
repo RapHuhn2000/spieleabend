@@ -1071,3 +1071,19 @@ body.screen .gart img.gtitel { height: 100%; }
 .cs-machine { position: relative; margin-right: 2.2rem; margin-left: 2.2rem; }
 .cs-lever { position: absolute; right: -2.3rem; top: 32%; width: .7rem; height: 7rem; border-radius: 99px; background: linear-gradient(90deg, #777, #eee, #777); cursor: pointer; }
 .cs-lever i { position: absolute; left: 50%; top: -1rem; width: 2.2rem; height: 2.2rem; translate: -50% 0; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ff9a9a, #c4101c 60%, #5a040a); box-shadow: 0 4px 8px #000a; }
+/* Große Momente */
+.moment { position: fixed; inset: 0; z-index: 70; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .4rem; pointer-events: none; text-align: center; color: #fff; background: radial-gradient(circle, color-mix(in srgb, var(--c) 55%, #000c), #000a 45%, transparent 75%); animation: moment 2.2s ease-out forwards; }
+.moment::before { content: ''; position: absolute; width: 150vmax; height: 150vmax; z-index: -1; background: repeating-conic-gradient(color-mix(in srgb, var(--c) 30%, transparent) 0 8deg, transparent 8deg 20deg); mask: radial-gradient(circle, #000, transparent 45%); animation: moment-spin 6s linear infinite; }
+.moment-art { font-size: 7rem; line-height: 1; width: auto; max-height: 12rem; animation: moment-pop .5s cubic-bezier(.2, 1.8, .4, 1); }
+.moment b { font-size: clamp(2.2rem, 8vw, 4.5rem); font-weight: 900; text-shadow: 0 .3rem 1rem #000, 0 0 2rem var(--c); }
+.moment p { font-size: 1.4rem; font-weight: 700; text-shadow: 0 2px 6px #000; }
+@keyframes moment { 0% { opacity: 0; } 10%, 80% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes moment-pop { from { transform: scale(.2) rotate(-20deg); } }
+@keyframes moment-spin { to { transform: rotate(360deg); } }
+
+/* Gerenderte Räume hinter dem laufenden Spiel (tools/raeume.py) */
+body:has(#game:not([hidden])[data-cat="casino"]) { background: linear-gradient(#0e0a1fcc, #0e0a1f99 40%, #0e0a1fcc), url("../assets/raum/casino.webp") center bottom / cover fixed; }
+body:has(#game:not([hidden])[data-cat="brett"]) { background: linear-gradient(#0e0a1fcc, #0e0a1f99 40%, #0e0a1fcc), url("../assets/raum/brett.webp") center bottom / cover fixed; }
+body:has(#game:not([hidden])[data-cat="karten"]) { background: linear-gradient(#0e0a1fcc, #0e0a1f99 40%, #0e0a1fcc), url("../assets/raum/karten.webp") center bottom / cover fixed; }
+body:has(#game:not([hidden])[data-cat="wuerfel"]) { background: linear-gradient(#0e0a1fcc, #0e0a1f99 40%, #0e0a1fcc), url("../assets/raum/wuerfel.webp") center bottom / cover fixed; }
+body:has(#game:not([hidden])[data-cat="party"]) { background: linear-gradient(#0e0a1fcc, #0e0a1f99 40%, #0e0a1fcc), url("../assets/raum/party.webp") center bottom / cover fixed; }

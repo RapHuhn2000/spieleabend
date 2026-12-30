@@ -2,6 +2,7 @@
 import { badge } from '../../ui/dom.js';
 import { createDie } from '../../ui/die.js';
 import { calm } from '../../ui/settings.js';
+import { showMoment } from '../../ui/moment.js';
 import { el, standard } from './kit.js';
 import { BOARD, BOARD_NAMES, COLORS, canBuild, canMortgage, canRedeem, canSell, houseCost, nameOf, redeemCost, rentOf, tradeable } from '../logic/strassen.js';
 
@@ -103,6 +104,7 @@ export const strassenView = standard(() => {
     });
     const done = () => { ghost.remove(); token.style.visibility = ''; cells[to].classList.add('landed'); };
     const duration = Math.min(2200, 190 * (path.length - 1) + 200);
+    for (let n = 1; n < path.length; n++) setTimeout(() => ctx.sound('step'), (duration / (path.length - 1)) * n);
     ghost.animate(frames, { duration, easing: 'linear', fill: 'forwards' }).finished.then(done, done);
     return duration;
   };
@@ -142,9 +144,40 @@ export const strassenView = standard(() => {
     }
   };
 
+  /** Kauf, Hotel, volle Farbe, Gefängnis und Jackpot bekommen ihren Auftritt. */
+  const highlights = (before, now) => {
+    const { state, player, sound } = ctx;
+    const who = (id) => player(id)?.name ?? 'Weg';
+    for (let i = 0; i < BOARD.length; i++) {
+      const id = now.owner[i];
+      if (id && !before.owner[i]) {
+        const f = BOARD[i];
+        const complete = f.type === 'street' && BOARD.every((g, k) => g.group !== f.group || g.type !== 'street' || now.owner[k] === id);
+        sound('buy');
+        showMoment(complete
+          ? { icon: '🌈', title: 'Ganze Farbe!', text: `${who(id)} darf jetzt bauen`, color: COLORS[f.group] }
+          : { icon: '🔑', title: 'Gekauft!', text: `${nameOf(state, i)} gehört ${who(id)}`, color: player(id)?.color });
+      }
+      if ((now.houses[i] ?? 0) > (before.houses[i] ?? 0)) {
+        sound('build');
+        if (now.houses[i] === 5) showMoment({ image: asset('hotel'), title: 'Hotel!', text: nameOf(state, i), color: '#f04438' });
+      }
+    }
+    for (const id of state.order) {
+      if (now.jail[id] !== undefined && before.jail[id] === undefined) {
+        sound('jail');
+        showMoment({ icon: '🚔', title: 'Ab ins Gefängnis!', text: who(id), color: '#3b82f6' });
+      }
+    }
+    if (state.rules.parking && before.pot > 0 && now.pot === 0) {
+      sound('jackpot');
+      showMoment({ icon: '💰', title: 'Jackpot geknackt!', text: `${before.pot} €` });
+    }
+  };
+
   const animate = (node) => {
     const { state, player } = ctx;
-    const now = { pos: { ...state.pos }, money: { ...state.money }, owner: { ...state.owner }, houses: { ...state.houses } };
+    const now = { pos: { ...state.pos }, money: { ...state.money }, owner: { ...state.owner }, houses: { ...state.houses }, jail: { ...state.jail }, pot: state.pot };
     const before = last;
     last = now;
     if (!before || calm()) return;
@@ -165,7 +198,8 @@ export const strassenView = standard(() => {
       deals.push({ from: lose.id, to: k < 0 ? null : gains.splice(k, 1)[0].id, amount: -lose.diff });
     }
     for (const gain of gains) deals.push({ from: null, to: gain.id, amount: gain.diff });
-    if (deals.length) setTimeout(() => deals.forEach((deal, n) => pay(node, deal, n)), wait);
+    if (deals.length) setTimeout(() => { ctx.sound('cash'); deals.forEach((deal, n) => pay(node, deal, n)); }, wait);
+    setTimeout(() => highlights(before, now), wait);
   };
 
   // Besitzkarte eines Feldes mit Mieten
@@ -421,7 +455,7 @@ export const strassenView = standard(() => {
     // Bei neuem Wurf drehen sich die Würfel, die Karte in der Mitte macht Platz
     const rolled = seen !== null && state.rollNo !== seen;
     if (rolled && !calm()) tray.animate?.([{ transform: 'translateY(-14px) rotate(-4deg)' }, { transform: 'translateY(4px) rotate(3deg)' }, { transform: 'none' }], { duration: 600 });
-    if (rolled) { sound('dice'); selected = null; }
+    if (rolled) { sound('roll'); selected = null; }
     seen = state.rollNo;
     draw();
     // Erst wenn die Würfel im Brett liegen, drehen sie sich sichtbar

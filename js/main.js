@@ -191,6 +191,7 @@ function onState(snapshot) {
     if (!before?.match) play('turn');
     router.render(snapshot);
     $('game').dataset.game = snapshot.match.gameId;
+    $('game').dataset.cat = getGame(snapshot.match.gameId)?.category ?? '';
     if (snapshot.match.state.over) count(snapshot);
     countdown(snapshot.match);
     showPodium(snapshot.match, snapshot.players);

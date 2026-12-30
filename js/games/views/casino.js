@@ -1,6 +1,7 @@
 // Casino: Walzenautomaten, Roulette und Blackjack mit eigenem Chip-Konto.
 import { store } from '../../ui/dom.js';
 import { calm } from '../../ui/settings.js';
+import { showMoment } from '../../ui/moment.js';
 import { el, standard } from './kit.js';
 import { BANK_LIMIT, BETS, FREE_SPINS, MACHINES, MIN_BET, PAYS, RED, WHEEL, WILD, points } from '../logic/casino.js';
 
@@ -79,6 +80,7 @@ export const casinoView = standard(() => {
 
   /** Walzen laufen nacheinander aus, danach leuchten die Treffer. */
   const rollReels = (result) => {
+    ctx.sound('reels');
     const { symbols } = MACHINES[result.machine];
     let longest = 0;
     lever.firstChild?.animate?.([{ transform: 'translateY(0)' }, { transform: 'translateY(5.5rem)' }, { transform: 'translateY(0)' }], { duration: 650, easing: 'ease-in-out' });
@@ -90,6 +92,7 @@ export const casinoView = standard(() => {
       const distance = filler.length + 3;
       const duration = calm() ? 1 : 900 + x * 320;
       longest = Math.max(longest, duration);
+      setTimeout(() => ctx.sound('stop'), duration);
       reel.strip.animate?.([{ transform: `translateY(calc(var(--cell) * -${distance}))` }, { transform: 'translateY(0)' }],
         { duration, easing: 'cubic-bezier(.2, .75, .25, 1.06)' });
     });
@@ -97,6 +100,7 @@ export const casinoView = standard(() => {
   };
 
   const rollWheel = (number) => {
+    ctx.sound('wheel');
     const angle = WHEEL.indexOf(number) * slice;
     const duration = calm() ? 1 : 4200;
     hub.textContent = '…';
@@ -122,7 +126,11 @@ export const casinoView = standard(() => {
     banner.textContent = result.free ? `🎁 ${FREE_SPINS} Freispiele!${result.win ? ` +${result.win}` : ''}`
       : push ? '🤝 Unentschieden – Einsatz zurück'
         : result.win ? (result.win < result.bet ? `${result.win} Chips zurück` : `${big ? '🎉 Großgewinn! ' : ''}+${result.win} Chips`) : 'Leider nichts';
-    if (result.win > result.bet) ctx.sound(big ? 'win' : 'turn');
+    if (result.win > result.bet) ctx.sound(big ? 'jackpot' : 'coins');
+    const blackjack = result.table === 'jack' && result.cards.length === 2 && points(result.cards) === 21 && result.win > result.bet;
+    if (result.free) showMoment({ icon: '🎁', title: 'Freispiele!', text: `${FREE_SPINS} Drehungen geschenkt` });
+    else if (blackjack) showMoment({ icon: '🃏', title: 'Blackjack!', text: `+${result.win} Chips` });
+    else if (big) showMoment({ icon: '🎉', title: 'Großgewinn!', text: `+${result.win} Chips` });
     if (big && !calm() && globalThis.document?.body) {
       for (let k = 0; k < 24; k++) {
         const coin = el('i', 'cs-coin', '🪙');
