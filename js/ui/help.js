@@ -2,13 +2,20 @@
 import { $, el } from './dom.js';
 import ANLEITUNGEN from '../games/anleitungen.js';
 
+const SECTIONS = [['vorbereitung', 'Vorbereitung'], ['ablauf', 'Ablauf'], ['zuege', 'Zugregeln'], ['sonder', 'Sonderregeln'], ['wertung', 'Punktewertung'], ['ende', 'Spielende'], ['sieger', 'Gewinner']];
+
 export function showHelp(game) {
-  const [goal, ...steps] = ANLEITUNGEN[game.id] ?? ['Für dieses Spiel gibt es noch keine Anleitung.'];
+  const rules = ANLEITUNGEN[game.id] ?? { ziel: 'Für dieses Spiel gibt es noch keine Anleitung.' };
+  const sections = [['Spieleranzahl', game.min === game.max ? `${game.min} Personen` : `${game.min} bis ${game.max} Personen`],
+    ...SECTIONS.map(([key, title]) => [title, rules[key]])].filter(([, text]) => text);
   $('help-title').textContent = `${game.emoji} ${game.name}`;
-  $('help-goal').textContent = goal;
-  $('help-steps').replaceChildren(...steps.map((step) => el('li', '', step)));
+  $('help-goal').textContent = rules.ziel;
+  $('help-steps').replaceChildren(...sections.map(([title, text]) => {
+    const item = el('li');
+    item.append(el('strong', '', title), el('p', '', text));
+    return item;
+  }));
   $('help-facts').textContent = [
-    game.min === game.max ? `${game.min} Personen` : `${game.min}–${game.max} Personen`,
     game.bots === false ? 'ohne Bots' : 'auch mit Bots',
     ...(game.options ?? []).map((o) => `${o.label}: ${o.choices.map(([, text]) => text).join(' / ')}`),
   ].join(' · ');

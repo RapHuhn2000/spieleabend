@@ -59,7 +59,7 @@ test('Jedes Spiel läuft bis zum Ende', () => {
   assert.equal(new Set(GAMES.map((g) => g.id)).size, GAMES.length);
   for (const game of GAMES) {
     assert.ok(CATEGORIES.some(([key]) => key === game.category), game.id);
-    assert.ok(ANLEITUNGEN[game.id]?.length > 2, `Anleitung fehlt: ${game.id}`);
+    assert.ok(ANLEITUNGEN[game.id]?.ziel, `Anleitung fehlt: ${game.id}`);
     const r = room(game.min);
     handle(r, 'p1', { t: 'select', gameId: game.id }, 0, rnd);
     if (game.soon) {

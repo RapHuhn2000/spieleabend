@@ -106,7 +106,7 @@ let chord = 0;
 
 function music() {
   // Nicht über die Songs von Hitster spielen und nicht im Hintergrund
-  if (muted || !prefs.music || context.state !== 'running' || document.hidden || document.querySelector('#game audio')) return;
+  if (muted || !prefs.music || context.state !== 'running' || document.hidden || document.querySelector('#game:not([hidden])[data-game="hitster"]')) return;
   const at = context.currentTime;
   CHORDS[chord++ % CHORDS.length].forEach((frequency, i) => {
     const oscillator = context.createOscillator();

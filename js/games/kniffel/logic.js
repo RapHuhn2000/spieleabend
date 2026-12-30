@@ -45,7 +45,7 @@ const newTurn = () => ({ dice: [1, 2, 3, 4, 5], held: [false, false, false, fals
 
 export function create(ids, _rnd, settings = {}) {
   return {
-    bonus: settings.rules === 'party',
+    bonus: settings.rules !== 'ohne',
     order: [...ids],
     sheets: Object.fromEntries(ids.map((id) => [id, { scores: {}, extra: 0 }])),
     turn: 0,

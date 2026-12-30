@@ -18,6 +18,9 @@ export function scoreOf(gameId, state, id) {
   return Number.isFinite(value) ? value : null;
 }
 
+// Bei diesen Spielen sind Punkte Strafpunkte
+const LOWER_IS_BETTER = ['phase10'];
+
 const blank = () => ({ played: 0, wins: 0, losses: 0, draws: 0, points: 0, scored: 0, best: null, seconds: 0, streak: 0, longest: 0 });
 
 /**
@@ -48,7 +51,8 @@ export function book(stats, match, names, now) {
     if (score !== null) {
       game.points += score;
       game.scored += 1;
-      game.best = game.best === null ? score : Math.max(game.best, score);
+      const pick = LOWER_IS_BETTER.includes(match.gameId) ? Math.min : Math.max;
+      game.best = game.best === null ? score : pick(game.best, score);
     }
   }
   return next;

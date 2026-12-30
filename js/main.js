@@ -189,6 +189,7 @@ function onState(snapshot) {
     $('game-title').textContent = `${game.emoji} ${game.name}`;
     if (!before?.match) play('turn');
     router.render(snapshot);
+    $('game').dataset.game = snapshot.match.gameId;
     if (snapshot.match.state.over) count(snapshot);
     countdown(snapshot.match);
     $('to-lobby').hidden = !session?.isHost;

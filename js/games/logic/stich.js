@@ -490,6 +490,7 @@ export const doppelkopf = (() => {
   }
 
   return {
+    settle,
     create: (ids, rnd, settings = {}) => setup(ids, settings, rnd, deal),
     action(state, id, move, rnd) {
       must(state, id);

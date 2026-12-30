@@ -13,7 +13,7 @@ export const REACTIONS = ['👍', '😂', '😮', '😭', '🔥', '🎉', '😡'
 export const MAX_PLAYERS = 10;
 export const OFFLINE_AFTER = 20000;
 // Bei Änderungen am Aufbau eines Spielstands erhöhen: alte Runden werden dann verworfen
-export const STATE_VERSION = 4;
+export const STATE_VERSION = 5;
 const CHAT_KEEP = 50;
 const CHAT_LENGTH = 200;
 export const BOT_DELAY = 1900;

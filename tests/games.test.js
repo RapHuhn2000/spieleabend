@@ -6,6 +6,9 @@ import assert from 'node:assert/strict';
 import { GAMES, getGame } from '../js/games/registry.js';
 import { actorsOf, createRoom, handle, join, snapshot } from '../js/core/room.js';
 import { legal } from '../js/games/logic/stich.js';
+import { cardPoints } from '../js/games/uno/logic.js';
+import { doppelkopf } from '../js/games/logic/stich.js';
+import ANLEITUNGEN from '../js/games/anleitungen.js';
 
 let seed = 7;
 const rnd = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
@@ -274,4 +277,52 @@ test('Doppelkopf: Hochzeit, Ansagen und Punkte bleiben ausgeglichen', () => {
     assert.ok(s.over);
   }
   assert.ok(weddings > 0 && announced > 0);
+});
+
+test('Anleitungen: jedes Spiel hat alle Abschnitte', async () => {
+  const { GAMES } = await import('../js/games/registry.js');
+  for (const game of GAMES) {
+    for (const key of ['ziel', 'vorbereitung', 'ablauf', 'zuege', 'sonder', 'wertung', 'ende', 'sieger']) assert.ok(ANLEITUNGEN[game.id]?.[key], `${game.id}: ${key}`);
+  }
+});
+
+const card = (s, r) => ({ s, r });
+
+test('UNO: Wertung nach Kartenwerten, +2 stapeln nur im Party-Modus', () => {
+  assert.equal(cardPoints({ c: 'r', v: '7' }), 7);
+  const g = getGame('uno');
+  const s = g.create(['p1', 'p2'], rnd, { rules: 'party', target: 200 });
+  s.turn = 0;
+  s.hands.p1 = [{ c: s.color, v: '+2' }, { c: 'r', v: '1' }];
+  s.hands.p2 = [{ c: 'b', v: '+2' }, { c: 'r', v: '2' }];
+  let n = g.action(s, 'p1', { type: 'play', index: 0 }, rnd);
+  n = g.action(n, 'p2', { type: 'play', index: 0 }, rnd);
+  assert.equal(n.pending, 4);
+});
+
+test('Kniffel: Bonus für weitere Kniffel ist abschaltbar', () => {
+  const g = getGame('kniffel');
+  assert.equal(g.create(['p1', 'p2'], rnd, {}).bonus, true);
+  assert.equal(g.create(['p1', 'p2'], rnd, { rules: 'ohne' }).bonus, false);
+});
+
+test('Doppelkopf: feste Abrechnungsfälle', () => {
+  const { settle } = doppelkopf;
+  const base = (re, extra = {}) => ({
+    order: ['a', 'b', 'c', 'd'], hidden: { re }, said: { re: 0, kontra: 0 }, specials: [],
+    points: { a: 0, b: 0, c: 0, d: 0 }, tricks: { a: 3, b: 3, c: 3, d: 3 }, ...extra,
+  });
+  const points = (a, b, c, d) => ({ a, b, c, d });
+  // Kontra gewinnt normal: 1 + 1 gegen die Alten
+  assert.equal(settle(base(['a', 'b'], { points: points(50, 60, 70, 60) })).value, -2);
+  // Re mit Ansage, Kontra unter 90: 1 + 2 + 1
+  assert.equal(settle(base(['a', 'b'], { points: points(90, 70, 40, 40), said: { re: 1, kontra: 0 } })).value, 4);
+  // Absage „keine 90“ verfehlt: Kontra gewinnt trotz weniger Augen
+  assert.equal(settle(base(['a', 'b'], { points: points(70, 70, 50, 50), said: { re: 2, kontra: 0 } })).winner, 'kontra');
+  // Solo: keine Sonderpunkte
+  assert.equal(settle(base(['a'], { points: points(160, 30, 30, 20), specials: [{ to: 'b', from: 'a', kind: 'Fuchs gefangen' }] })).value, 2);
+  // Fuchs von der eigenen Seite zählt nicht, der gegnerische schon
+  const fox = (from) => settle(base(['a', 'b'], { points: points(70, 60, 60, 50), specials: [{ to: 'a', from, kind: 'Fuchs gefangen' }] })).value;
+  assert.equal(fox('b'), 1);
+  assert.equal(fox('c'), 2);
 });
