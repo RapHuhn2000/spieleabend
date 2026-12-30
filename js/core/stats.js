@@ -23,6 +23,7 @@ const count = (s, id) => parseInt(s.tally?.[id], 10) || 0;
 const byScore = (s, id) => s.score?.[id];
 const byLives = (s, id) => s.lives?.[id];
 const PROGRESS = {
+  strassen: (s, id) => s.worth?.[id],
   kniffel: (s, id) => totals(s.sheets[id]).total,
   uno: (s, id) => (s.target ? s.points[id] : -s.sizes?.[id]),
   maedn: (s, id) => s.pieces[id]?.reduce((sum, p) => sum + p + 1, 0),

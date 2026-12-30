@@ -437,3 +437,59 @@ test('Geo: jeder Ort hat ein geprüftes Foto', async () => {
   const { BILDER } = await import('../js/games/logic/bilder.js');
   for (const [title] of Object.values(ORTE).flat()) assert.match(BILDER[title] ?? "", /^https:..(upload|thumb)[.]wikimedia[.]org.*[.](jpe?g|png)$/i, title);
 });
+
+test('Straßenkönig: Kaufen, Versteigern, Bauen, Tauschen, Pleite', () => {
+  const g = getGame('strassen');
+  const dice = (a, b) => { const list = [a, b]; return () => (list.shift() - 1) / 6 + 0.01; };
+  let s = g.create(['a', 'b'], Math.random, { parking: 1 });
+  s = g.action(s, 'a', { type: 'roll' }, dice(1, 2));
+  assert.equal(s.phase, 'buy');
+  s = g.action(s, 'a', { type: 'decline' }, Math.random);
+  s = g.action(s, 'a', { type: 'bid', amount: 20 }, Math.random);
+  s = g.action(s, 'b', { type: 'pass' }, Math.random);
+  assert.equal(s.owner[3], 'a');
+  assert.equal(s.money.a, 1480);
+  s.owner[1] = 'a';
+  s = g.action(s, 'a', { type: 'build', field: 1 }, Math.random);
+  assert.throws(() => g.action(s, 'a', { type: 'build', field: 1 }, Math.random), 'gleichmäßig bauen');
+  s = g.action(s, 'a', { type: 'end' }, Math.random);
+  s.money.b = 5;
+  s = g.action(s, 'b', { type: 'roll' }, dice(1, 3));
+  assert.equal(s.phase, 'debt');
+  s = g.action(s, 'b', { type: 'bankrupt' }, Math.random);
+  assert.deepEqual([s.over, s.winners], [true, ['a']]);
+
+  let t = g.create(['a', 'b', 'c'], Math.random);
+  t.owner[1] = 'a';
+  t.owner[3] = 'b';
+  t = g.action(t, 'a', { type: 'offer', to: 'b', give: [], take: [3], money: 100 }, Math.random);
+  assert.deepEqual(g.actors(t), ['b']);
+  t = g.action(t, 'b', { type: 'accept' }, Math.random);
+  assert.deepEqual([t.owner[3], t.money.a, t.money.b], ['a', 1400, 1600]);
+});
+
+test('Straßenkönig: viele Bot-Partien mit allen Hausregeln laufen zu Ende', () => {
+  const g = getGame('strassen');
+  let seed = 7;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let game = 0; game < 40; game++) {
+    const ids = ['a', 'b', 'c', 'd'].slice(0, 2 + (game % 3));
+    let s = g.create(ids, rnd, { rounds: game % 2 ? 30 : 0, auction: game % 4 ? 1 : 0, parking: game % 2, deal: game % 3 ? 4 : 0, even: game % 5 ? 1 : 0 });
+    let steps = 0;
+    while (!s.over && steps++ < 20000) {
+      const [id] = g.actors(s);
+      s = g.action(s, id, g.auto(s, id), rnd);
+      for (const who of s.order) assert.ok(s.money[who] >= 0, 'kein Konto im Minus');
+      if (game % 7 === 0 && steps === 60 && s.order.length > 2) s = g.removePlayer(s, s.order[1]);
+    }
+    assert.ok(s.over, `Partie ${game} hängt in ${s.phase}`);
+  }
+});
+
+test('Straßenkönig: jedes Brett hat 28 eigene Namen', async () => {
+  const { BOARD, BOARD_NAMES, nameOf } = await import('../js/games/logic/strassen.js');
+  BOARD_NAMES.forEach((_, board) => {
+    const names = BOARD.flatMap((f, i) => (f.price ? [nameOf({ rules: { board } }, i)] : []));
+    assert.equal(new Set(names.filter(Boolean)).size, 28, BOARD_NAMES[board]);
+  });
+});

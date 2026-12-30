@@ -20,6 +20,16 @@ export default {
     ende: "Wenn jemand keine Karte mehr hat (eine Runde) oder die Zielpunktzahl erreicht ist.",
     sieger: "Wer zuerst keine Karte mehr hat beziehungsweise zuerst die Zielpunktzahl erreicht.",
   },
+  strassen: {
+    ziel: "Durch Kaufen, Bauen und Miete als Letzte Person übrig bleiben oder das größte Vermögen haben.",
+    vorbereitung: "Brett wählen: Klassisch, Ruhrpott, Bochum oder Nachtleben (nur für Erwachsene). Alle starten auf Start mit 1500 € (einstellbar). Auf Wunsch gibt es schon Grundstücke zum Start.",
+    ablauf: "Reihum mit zwei Würfeln ziehen. Ein Pasch gibt einen weiteren Wurf, der dritte Pasch führt ins Gefängnis. Über Start gibt es 200 €.",
+    zuege: "Freie Grundstücke kaufen oder versteigern lassen, Miete zahlen, Häuser bauen, beleihen, tauschen und den Zug beenden. Ein Feld antippen zeigt seine Mieten.",
+    sonder: "Ganze Farbe: doppelte Miete und Häuser bauen (32 Häuser, 12 Hotels im Vorrat). Gefängnis: 50 € zahlen, Freikarte nutzen oder Pasch würfeln, nach drei Versuchen wird gezahlt. Wer nicht zahlen kann, verkauft Häuser, beleiht oder ist pleite. Beim Auslösen kommen 10 % Zinsen dazu. Hausregeln stehen in den Einstellungen.",
+    wertung: "Vermögen = Bargeld + Grundstücke (beliehen halb) + Häuser.",
+    ende: "Wenn nur noch eine Person übrig ist oder die eingestellte Rundenzahl gespielt wurde (spätestens nach 200 Runden).",
+    sieger: "Die letzte Person im Spiel, sonst das größte Vermögen.",
+  },
   maedn: {
     ziel: "Alle vier eigenen Figuren ins Ziel bringen.",
     vorbereitung: "Alle vier Figuren warten im Haus (wahlweise steht eine schon am Start).",
