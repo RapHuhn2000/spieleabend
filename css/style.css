@@ -1046,3 +1046,12 @@ body.screen .sk-board { width: min(100%, 40rem); }
 @keyframes cs-pop { from { transform: scale(.4); } }
 @keyframes cs-deal { from { opacity: 0; transform: translate(4rem, -5rem) rotate(25deg); } }
 @keyframes cs-rain { to { transform: translateY(110vh) rotate(540deg); } }
+/* Große Kacheln mit gerenderten Titelbildern */
+.gamegrid { grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); }
+.gart { height: auto; aspect-ratio: 3 / 2; position: relative; background: radial-gradient(circle at 50% 75%, #0005, transparent 60%), linear-gradient(160deg, var(--art1, #4a2d8a), var(--art2, #241a4a)); }
+.gart img.gtitel { width: 100%; height: 100%; max-width: none; margin: 0; object-fit: contain; filter: drop-shadow(0 6px 8px #0007); transition: transform .25s cubic-bezier(.2, 1.6, .4, 1); }
+.game:hover:not(:disabled) .gtitel, .game.chosen .gtitel { transform: scale(1.09) translateY(-2px); }
+.game strong { font-size: 1.05rem; }
+.cat-casino { --art1: #b01e4a; --art2: #3a0a20; }
+body.screen .gart { height: 80px; aspect-ratio: auto; }
+body.screen .gart img.gtitel { height: 100%; }

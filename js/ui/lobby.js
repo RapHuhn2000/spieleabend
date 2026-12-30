@@ -2,7 +2,6 @@
 import { $, el, store } from './dom.js';
 import { GAMES, CATEGORIES, getGame } from '../games/registry.js';
 import { optionsOf, MAX_PLAYERS } from '../core/room.js';
-import { sprite } from './figures.js';
 
 const FAVORITES = 'spa-favorites';
 // Zusätzliche Reiter quer zu den Grundkategorien
@@ -12,11 +11,8 @@ const TAGS = [
   ['kreativ', 'Kreativ', ['montagsmaler', 'gartic', 'skribbl', 'meme', 'cah']],
 ];
 // Vorschaubild: gerenderte Figuren, wo es passende gibt, sonst das Zeichen des Spiels
-const ART = {
-  schach: ['schach-kw', 'schach-qb', 'schach-nw'], dame: ['stein-0', 'stein-1'], muehle: ['stein-1', 'stein-3', 'stein-1'],
-  halma: ['kegel-0', 'kegel-3', 'kegel-6'], maedn: ['kegel-0', 'kegel-1'], leiterspiel: ['kegel-4', 'kegel-2'], viergewinnt: ['stein-0', 'stein-1'],
-  poker: ['chip-100', 'chip-25', 'chip-500'], schocken: ['chip-schock', 'chip-schock'], schiffe: ['schiff-4'], knall: ['bombe'],
-};
+// Gerendertes Titelbild je Spiel (tools/titel.py)
+const titel = (id) => new URL(`../../assets/titel/${id}.webp`, import.meta.url).href;
 
 // Ohne Auswahl: die Kategorie des gewählten Spiels
 let openTab = null;
@@ -49,8 +45,14 @@ function tile(game, chosen, isHost) {
   card.setAttribute('aria-pressed', chosen);
   card.disabled = !isHost;
   const art = el('span', 'gart');
-  if (ART[game.id]) art.append(...ART[game.id].map((name) => sprite(name)));
-  else art.append(el('span', 'gicon', game.emoji));
+  const picture = el('img', 'gtitel');
+  picture.src = titel(game.id);
+  picture.alt = '';
+  picture.loading = 'lazy';
+  picture.draggable = false;
+  // Fehlt ein Bild, bleibt das Zeichen
+  picture.onerror = () => picture.replaceWith(el('span', 'gicon', game.emoji));
+  art.append(picture);
   card.append(art, el('strong', '', game.name), el('small', '', game.tagline), el('small', 'limit', sizeText(game)));
   if (game.soon) card.append(el('small', 'badge', 'Bald'));
   card.onclick = () => sendNow({ t: 'select', gameId: game.id });
