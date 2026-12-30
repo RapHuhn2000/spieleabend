@@ -717,3 +717,5 @@ body.local .chat, body.local #code, body.local #copy, body.local .qr { display: 
 .stage:has(.timeline) > .timeline { flex: 1 1 140px; width: auto; }
 .stage:has(.timeline) > .timeline:has(.songcard ~ .songcard ~ .songcard), .stage:has(.timeline) > .timeline:has(button) { flex-basis: 100%; }
 @media (min-width: 900px) { .tiles.ladder { width: min(100%, max(400px, 56vh)); } }
+.chip.locked { opacity: .4; filter: grayscale(1); }
+.help summary { cursor: pointer; }

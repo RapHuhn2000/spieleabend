@@ -38,6 +38,7 @@
   <header class="flex items-center justify-between gap-3 px-4 py-3 max-w-[1180px] mx-auto">
     <h1 class="logo">🎲 Spieleabend</h1>
     <div class="flex gap-2">
+      <button id="open-stats" class="btn ghost" type="button" aria-label="Statistik">📊</button>
       <button id="mute" class="btn ghost" type="button" aria-label="Ton an oder aus">🔊</button>
       <button id="to-lobby" class="btn ghost" type="button" hidden>Zur Lobby</button>
       <button id="leave" class="btn ghost" type="button" hidden>Verlassen</button>
@@ -139,6 +140,14 @@
     <ul id="help-steps"></ul>
     <p id="help-note" class="muted mb-3" hidden>Dieses Spiel ist noch in Arbeit und lässt sich noch nicht starten.</p>
     <form method="dialog"><button class="btn primary w-full">Alles klar</button></form>
+  </dialog>
+
+  <dialog id="stats" class="help" aria-labelledby="stats-title">
+    <h2 id="stats-title">📊 Statistik</h2>
+    <p class="muted mb-2">Wird nur auf diesem Gerät gespeichert.</p>
+    <div id="stats-body"></div>
+    <button id="stats-delete" class="btn w-full mt-3" type="button">Alles löschen</button>
+    <form method="dialog"><button class="btn primary w-full mt-2">Schließen</button></form>
   </dialog>
 
   <div id="toast" class="toast" role="status" hidden></div>

@@ -6,6 +6,7 @@ import { renderLobby } from './ui/lobby.js';
 import './ui/tilt.js';
 import './ui/fit.js';
 import { showHelp } from './ui/help.js';
+import { bookMatch, showStats, deleteStats } from './ui/stats.js';
 import { screenMode, keepAwake, qrImage } from './ui/screen.js';
 import { createChat } from './ui/chat.js';
 import { createRouter } from './core/router.js';
@@ -187,6 +188,7 @@ function onState(snapshot) {
     $('game-title').textContent = `${game.emoji} ${game.name}`;
     if (!before?.match) play('turn');
     router.render(snapshot);
+    if (snapshot.match.state.over) count(snapshot);
     countdown(snapshot.match);
     $('to-lobby').hidden = !session?.isHost;
     $('again').hidden = !session?.isHost || !snapshot.match.state.over;
@@ -195,6 +197,12 @@ function onState(snapshot) {
     countdown(null);
     renderLobby(snapshot, send);
   }
+}
+
+// Online zählt nur der eigene Platz, am gemeinsamen Gerät alle Menschen
+function count(snapshot) {
+  const mine = session?.local ? snapshot.players.filter((p) => !p.bot) : snapshot.players.filter((p) => p.id === snapshot.me);
+  bookMatch(snapshot.match, Object.fromEntries(mine.map((p) => [p.id, p.name])));
 }
 
 // Beim Weiterreichen erst verdecken, damit niemand fremde Karten sieht
@@ -318,6 +326,8 @@ $('leave').onclick = () => {
   goHome();
 };
 
+$('open-stats').onclick = showStats;
+$('stats-delete').onclick = deleteStats;
 $('start').onclick = () => send({ t: 'start' });
 $('add-bot').onclick = () => send({ t: 'bot' });
 $('lobby-help').onclick = () => { if (last) showHelp(getGame(last.gameId)); };

@@ -2,6 +2,7 @@ import test from 'node:test';
 import ANLEITUNGEN from '../js/games/anleitungen.js';
 import assert from 'node:assert/strict';
 import { actorsOf, createRoom, restore, tick, BOT_DELAY, join, handle, leave, snapshot, updatePresence, RoomError, MAX_PLAYERS } from '../js/core/room.js';
+import { emptyStats, book, summary } from '../js/core/stats.js';
 import { normalizeCode, newCode } from '../js/core/codes.js';
 import { GAMES, CATEGORIES, getGame } from '../js/games/registry.js';
 
@@ -227,4 +228,16 @@ test('Entfernte Personen kommen nicht zurück, alte Spielstände werden verworfe
   r.match = { gameId: 'kniffel' };
   restore(r);
   assert.equal(r.match, null);
+});
+
+test('Statistik: jede beendete Runde zählt einmal, Abbrüche nicht', () => {
+  const match = { id: 'm1', gameId: 'viergewinnt', players: ['p1', 'p2'], seconds: 60, state: { over: true, winners: ['p1'], order: ['p1', 'p2'] } };
+  const names = { p1: 'Anna' };
+  const stats = book(emptyStats(), match, names, 0);
+  assert.equal(summary(stats.people.Anna).wins, 1);
+  assert.equal(book(stats, match, names, 0), null);
+  assert.equal(book(stats, { ...match, id: 'm2', aborted: true }, names, 0), null);
+  assert.equal(book(stats, { ...match, id: 'm3', state: { ...match.state, over: false } }, names, 0), null);
+  const draw = book(stats, { ...match, id: 'm4', state: { ...match.state, winners: [] } }, names, 0);
+  assert.equal(summary(draw.people.Anna).draws, 1);
 });

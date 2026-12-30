@@ -38,6 +38,7 @@ function setState(match, state) {
   const game = getGame(match.gameId);
   const before = clockKey(game, match.state);
   match.state = state;
+  if (state.over) match.ended ??= Date.now();
   if (clockKey(game, state) !== before) {
     match.turn += 1;
     match.since = null;
@@ -149,7 +150,10 @@ export function leave(room, id, reason = 'ist gegangen') {
       room.match = null;
       system(room, 'Zu wenige Mitspielende – zurück in die Lobby.');
     } else {
+      const running = !match.state.over;
       setState(match, game.removePlayer(match.state, id));
+      // Endet die Runde nur, weil jemand geht, zählt sie nicht für die Statistik
+      if (running && match.state.over) match.aborted = true;
     }
   }
 }
@@ -166,6 +170,9 @@ function startMatch(room, rnd) {
   const settings = settingsFor(room, game.id);
   room.match = {
     n: ++room.matchCount,
+    // Eindeutig über Räume hinweg, damit keine Runde doppelt gezählt wird
+    id: `${Date.now().toString(36)}-${Math.floor(rnd() * 1e9).toString(36)}`,
+    started: Date.now(),
     gameId: game.id,
     players: ids,
     state: game.create(ids, rnd, settings),
@@ -360,6 +367,9 @@ export function snapshot(room, id) {
     players: room.players.map(({ id: pid, name, avatar, color, online, bot, screen }) => ({ id: pid, name, avatar, color, online, bot: !!bot, screen: !!screen })),
     match: match && {
       n: match.n,
+      id: match.id,
+      aborted: !!match.aborted,
+      seconds: match.ended ? Math.round((match.ended - match.started) / 1000) : 0,
       gameId: match.gameId,
       players: match.players,
       limit: getGame(match.gameId).hideClock ? 0 : secondsOf(getGame(match.gameId), match),
