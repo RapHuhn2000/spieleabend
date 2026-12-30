@@ -23,7 +23,7 @@ export function throwCup(container) {
   const at = (x, y, turn) => ({ transform: `translate(${x}px, ${y}px) rotate(${turn}deg)` });
   const shake = Array.from({ length: 8 }, (_, k) => ({ ...at(k % 2 ? 9 : -9, k % 2 ? -22 : -6, k % 2 ? 20 : -20), offset: 0.1 + k * 0.055 }));
   const run = cup.animate([
-    { ...at(-40, 0, 0), opacity: 0 },
+    { ...at(-20, 0, 0), opacity: 0 },
     { ...at(0, -8, 0), opacity: 1, offset: 0.06 },
     ...shake,
     // ausholen, zu den Würfeln kippen, wieder aufstellen

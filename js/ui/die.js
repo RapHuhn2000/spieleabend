@@ -38,7 +38,7 @@ export function createDie() {
         if (from) {
           const start = from.getBoundingClientRect();
           const end = box.getBoundingClientRect();
-          x = start.left + start.width * 0.8 - (end.left + end.width / 2);
+          x = start.left + start.width * 1.05 - (end.left + end.width / 2);
           y = start.top + start.height * 0.3 - (end.top + end.height / 2);
         }
         const at = (dx, dy, sx = 1, sy = 1) => ({ transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})` });

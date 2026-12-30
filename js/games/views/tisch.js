@@ -50,7 +50,7 @@ export const maexchenView = standard(({ table, api }) => {
     holder.hidden = !shown;
     cup.hidden = !!shown;
     if (shown) {
-      const source = changed && !lifted ? throwCup(table) : null;
+      const source = changed && !lifted ? throwCup(holder) : null;
       const wait = source ? CUP_REVEAL : 0;
       if (source) { api.sound('rattle'); setTimeout(() => api.sound('roll'), wait); }
       dice.forEach((d, i) => d.show(shown[i], changed && !lifted, wait + i * 70, source));
@@ -82,7 +82,8 @@ export const schockenView = standard(({ table, api }) => {
     return { node, die, blank };
   });
   table.classList.add('cup-table');
-  table.append(row('dice', ...cubes.map((c) => c.node)));
+  const tray = row('dice', ...cubes.map((c) => c.node));
+  table.append(tray);
   let last = null;
   let chips = null;
   return ({ state, mine, name, player, actors, stage, button, send }) => {
@@ -96,7 +97,7 @@ export const schockenView = standard(({ table, api }) => {
     last = key;
     table.hidden = false;
     let rolled = false;
-    const source = thrown && fresh?.some(Boolean) ? throwCup(table) : null;
+    const source = thrown && fresh?.some(Boolean) ? throwCup(tray) : null;
     const wait = source ? CUP_REVEAL : 0;
     cubes.forEach(({ node, die, blank }, i) => {
       const value = dice[i];

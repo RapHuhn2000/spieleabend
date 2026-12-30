@@ -1093,11 +1093,11 @@ body:has(#game:not([hidden])[data-cat="party"]) { background: linear-gradient(#0
 }
 /* Becher, fliegende Chips und Scheine */
 .cup-table { position: relative; overflow: visible; min-height: 170px; justify-content: center; }
-/* Links bleibt Platz für den Becher, die Würfel liegen immer vor ihm */
-.cup-table .dice { padding-left: clamp(84px, 22%, 130px); }
+/* Der Becher hängt direkt links an den Würfeln, beides zusammen steht mittig */
+.cup-table .dice { --cup: clamp(84px, 22vw, 140px); position: relative; width: max-content; max-width: 100%; margin: 0 auto; translate: calc(var(--cup) * .4) 0; }
 .cup-table .die { position: relative; z-index: 3; filter: drop-shadow(0 8px 6px #0007); }
 img.cup { width: 130px; height: 130px; object-fit: contain; background: none; box-shadow: none; border-radius: 0; filter: drop-shadow(0 10px 10px #0008); }
-.cup-fly { position: absolute; left: 3%; top: calc(50% - 60px); z-index: 1; width: clamp(80px, 24vw, 120px); pointer-events: none; transform-origin: 60% 60%; filter: drop-shadow(0 14px 12px #0009); }
+.cup-fly { position: absolute; right: calc(100% - 4px); top: 0; bottom: 0; margin: auto 0; z-index: 1; width: var(--cup); height: var(--cup); pointer-events: none; transform-origin: 60% 60%; filter: drop-shadow(0 14px 12px #0009); }
 .flying { position: fixed; left: 0; top: 0; z-index: 60; pointer-events: none; filter: drop-shadow(0 6px 6px #000a); }
 img.sk-bill { width: 3.6rem; }
 img.cs-coin { width: 2.6rem; }
