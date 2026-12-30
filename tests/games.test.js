@@ -1,3 +1,4 @@
+import * as bombe from '../js/games/logic/wortbombe.js';
 import { phase10 } from '../js/games/logic/karten.js';
 import { LIEDER } from '../js/games/logic/woerter.js';
 import test from 'node:test';
@@ -19,6 +20,7 @@ function simulate(game, players, leaveAt = -1) {
       state = game.removePlayer(state, state.order[0]);
       if (state.over) break;
     }
+    if (game.hideClock && step % 7 === 6) { state = game.expire(state, rnd); continue; }
     const actors = actorsOf(game, state);
     if (!actors.length) {
       assert.ok(game.expire, `${game.id}: niemand ist dran (${step})`);
@@ -138,4 +140,17 @@ test('Phase 10: Joker steht in der Folge an seinem Platz', () => {
   assert.deepEqual(values(), [2, 3, 4, 5, 6, 7, 8]);
   next = phase10.action(next, 'a', { type: 'add', i: 0, group: 0, end: 'lo' }, () => 0.5);
   assert.deepEqual(values(), [1, 2, 3, 4, 5, 6, 7, 8]);
+});
+
+test('Wortbombe: Silbe prüfen, Widerspruch und Knall', () => {
+  let s = bombe.create(['a', 'b'], () => 0, { lives: 2 });
+  assert.throws(() => bombe.action(s, 'a', { word: 'Haus' }, () => 0));
+  s = bombe.action(s, 'a', { word: 'Dach' }, () => 0);
+  assert.equal(bombe.turnOf(s), 'b');
+  s = bombe.action(s, 'b', { type: 'veto' }, () => 0);
+  assert.equal(s.lives.a, 1);
+  s = bombe.expire(s, () => 0);
+  s = bombe.expire(s, () => 0);
+  assert.equal(s.over, true);
+  assert.equal(bombe.view(s, 'a').fuse, undefined);
 });

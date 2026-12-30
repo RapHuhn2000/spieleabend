@@ -331,7 +331,7 @@ export function snapshot(room, id) {
       n: match.n,
       gameId: match.gameId,
       players: match.players,
-      limit: secondsOf(getGame(match.gameId), match),
+      limit: getGame(match.gameId).hideClock ? 0 : secondsOf(getGame(match.gameId), match),
       // Bei geheimen Zügen erfährt jede Person nur, ob sie selbst dran ist
       actors: actorsOf(getGame(match.gameId), match.state).filter((a) => a === id || !getGame(match.gameId).secretTurns?.(match.state)),
       turn: match.turn,

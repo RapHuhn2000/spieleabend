@@ -183,6 +183,13 @@ export default {
     'Die Chef-Person sagt ein einziges Wort und eine Zahl als Hinweis, das Team tippt auf Karten.',
     'Wer den schwarzen Attentäter aufdeckt, verliert sofort.',
   ],
+  wortbombe: [
+    'Als letzte Person noch ein Leben haben.',
+    'Wer dran ist, nennt ein Wort, in dem die angezeigte Silbe vorkommt. Jedes Wort zählt nur einmal.',
+    'Dann wandert die Bombe weiter. Wann sie platzt, weiß niemand.',
+    'Bei wem sie platzt, verliert ein Leben.',
+    'Erfundenes Wort? „Gilt nicht“ drücken: Ist die Hälfte der anderen dagegen, kostet es ein Leben.',
+  ],
   galgen: [
     'Das geheime Wort erraten, bevor der Galgen fertig ist.',
     'Für jeden Buchstaben gibt es einen Strich.',

@@ -490,3 +490,9 @@ button.tile:hover:not(:disabled) { transform: scale(1.07); filter: brightness(1.
 /* Joker in einer Folge: zeigt den Wert, für den er steht */
 .group .pcard { position: relative; }
 .group .pcard .as { display: block; position: absolute; bottom: 2px; left: 0; right: 0; text-align: center; font-size: .75rem; font-weight: 700; background: #0f172a; color: #fff; border-radius: 6px; margin: 0 3px; }
+
+/* Wortbombe */
+.bomb { font-size: clamp(4rem, 14vh, 8rem); line-height: 1; text-align: center; animation: ticken .6s ease-in-out infinite; }
+.syllable { font-size: clamp(2.5rem, 8vh, 4.5rem); font-weight: 900; letter-spacing: .12em; text-align: center; color: #fbbf24; }
+@keyframes ticken { 50% { transform: scale(1.12) rotate(-6deg); } }
+@media (prefers-reduced-motion: reduce) { .bomb { animation: none; } }

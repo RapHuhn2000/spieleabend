@@ -1,6 +1,7 @@
 // Wort-, Party- und Zeichenspiele für die Spieleliste.
 import * as party from './logic/party.js';
 import * as zeichnen from './logic/zeichnen.js';
+import * as wortbombe from './logic/wortbombe.js';
 import { turnOf } from './logic/kit.js';
 import * as ansicht from './views/party.js';
 import { ratenView, garticView } from './views/zeichnen.js';
@@ -24,6 +25,15 @@ const runden = (label, values, fallback) => option('rounds', label, values.map((
 const sekunden = (values, fallback) => option('seconds', 'Zeit', values.map((v) => [v, `${v} s`]), fallback);
 
 export default [
+  spiel(wortbombe, 'wortbombe', 'Wortbombe', '💣', 'Schnell ein Wort, bevor es knallt', 2, 10, ansicht.bombeView, {
+    bots: false,
+    ownClock: true,
+    hideClock: true,
+    timer: wortbombe.timer,
+    expire: wortbombe.expire,
+    clockKey: wortbombe.clockKey,
+    options: [{ key: 'lives', label: 'Leben', choices: [[2, '2'], [3, '3'], [5, '5']], default: 3 }],
+  }),
   spiel(party.cah, 'cah', 'Cards Against Humanity', '😈', 'Die fieseste Antwort gewinnt', 3, 10, ansicht.cahView, {
     options: [
       option('pack', 'Kartenpack', [['alle', 'Alle'], ['alltag', 'Alltag'], ['party', 'Party'], ['buero', 'Büro']], 'alle'),

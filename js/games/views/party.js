@@ -31,6 +31,19 @@ function entry(placeholder, label, submit, max = 40) {
   return { form, input };
 }
 
+export const bombeView = standard(({ keep, api }) => {
+  const answer = entry('Wort mit der Silbe', 'Weiter!', (word) => api.send({ type: 'word', word }), 30);
+  keep.append(answer.form);
+  return ({ state, me, mine, stage, button }) => {
+    if (!state.over) stage.append(el('p', 'bomb', '💣'), el('p', 'syllable', state.syllable));
+    answer.form.hidden = !mine;
+    if (mine) requestAnimationFrame(() => answer.input.focus());
+    if (!state.over && state.last && state.last.id !== me && state.lives[me] > 0 && !state.veto.includes(me)) {
+      button(`✋ „${state.last.word}“ gilt nicht`, { type: 'veto' });
+    }
+  };
+});
+
 const GALLOWS = ['M10 110H70', 'M25 110V10', 'M25 10H75V25', 'M75 25a10 10 0 1 0 .1 0', 'M75 45V75', 'M75 52L60 65M75 52L90 65', 'M75 75L62 98', 'M75 75L88 98'];
 
 export const galgenView = standard(({ keep, api }) => {
