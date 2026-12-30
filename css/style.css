@@ -748,3 +748,6 @@ body.local .chat, body.local #code, body.local #copy, body.local .qr { display: 
 #help-steps { list-style: none; padding-left: 0; }
 #help-steps li { margin-bottom: 8px; }
 #help-steps strong { color: var(--gold); }
+/* Schach und Dame liegen gerade: gekippt wirkten die Figuren gestaucht und ineinandergeschoben */
+.tiles.chess, .tiles.check { transform: none; box-shadow: 0 0 0 7px #5a3a1c, 0 16px 30px #000a; }
+.tiles.chess .chessman { left: 0; bottom: 4%; width: 100%; height: 94%; filter: drop-shadow(0 2px 2px #0007); }
