@@ -8,6 +8,27 @@ import { BOARD, BOARD_NAMES, COLORS, canBuild, canMortgage, canRedeem, canSell, 
 // Jedes Brett hat eigene Farben und ein eigenes Wahrzeichen
 const THEMES = [['classic', '👑'], ['pott', '⚒️'], ['bochum', '⛏️'], ['night', '💋']];
 
+const ABOUT = {
+  start: 'Wer hier vorbeikommt, bekommt 200 €.', luck: 'Zieh eine Glückskarte.', hood: 'Zieh eine Nachbarschaftskarte.',
+  visit: 'Nur zu Besuch – oder hinter Gittern.', park: 'Kurz durchatmen.', gojail: 'Ab ins Gefängnis, ohne Startgeld.',
+};
+
+// Lange Namen nur an sinnvollen Stellen trennen
+const soft = (text) => text.replace(/(?<=\p{L}{3})(straße|gasse|weg|platz|bahnhof|steuer|werk|schaft|garten|hügel|warte|promenade|turmweg)/gu, '­$1');
+
+/** Ragt ein Text aus seinem Feld, wird nur in diesem Feld alles kleiner. */
+const fit = (board) => {
+  for (const label of board.querySelectorAll('.sk-label')) {
+    const parts = [...label.children];
+    for (const part of parts) part.style.fontSize = '';
+    const name = label.querySelector('.sk-name');
+    if (!label.clientWidth || !name) continue;
+    for (let n = 0; n < 12 && (name.scrollWidth > name.clientWidth || label.scrollHeight > label.clientHeight); n++) {
+      for (const part of parts) part.style.fontSize = `${parseFloat(getComputedStyle(part).fontSize) * 0.93}px`;
+    }
+  }
+};
+
 const ICONS = { start: '➡️', luck: '❓', hood: '🏘️', tax: '💶', station: '🚉', works: '💡', visit: '🚔', park: '🅿️', gojail: '👮' };
 
 // Feld 0 liegt unten rechts, von dort geht es im Uhrzeigersinn
@@ -25,10 +46,10 @@ const act = (label, run, className = '') => {
   return node;
 };
 
-export const strassenView = standard(({ table }) => {
+export const strassenView = standard(() => {
   const dice = [createDie(), createDie()];
-  table.append(...dice.map((d) => d.node));
-  table.classList.add('strassen-dice');
+  const tray = el('div', 'sk-dice');
+  tray.append(...dice.map((d) => d.node));
   let seen = null;
   let selected = null;
   let trade = null;
@@ -100,7 +121,7 @@ export const strassenView = standard(({ table }) => {
     if (f.type === 'street') head.style.background = COLORS[f.group];
     card.append(head);
     if (!f.price) {
-      if (f.amount) card.append(el('p', '', `Zahle ${f.amount} €.`));
+      card.append(el('p', '', f.amount ? `Zahle ${f.amount} €.` : ABOUT[f.type]));
       return card;
     }
     card.append(el('p', '', `Preis ${f.price} € · Hypothek ${f.price / 2} €`));
@@ -118,20 +139,29 @@ export const strassenView = standard(({ table }) => {
     const { state, player, name } = ctx;
     const [theme, emblem] = THEMES[state.rules.board] ?? THEMES[0];
     const node = el('div', `sk-board ${theme}`);
+    // Damit lange Namen sauber getrennt werden
+    node.lang = 'de';
     const turn = state.order[state.turn];
     BOARD.forEach((f, i) => {
       const owner = state.owner[i] ? player(state.owner[i]) : null;
-      const cell = el('button', `sk-field ${f.type}${selected === i ? ' selected' : ''}${state.mortgaged[i] ? ' pledged' : ''}`);
+      const side = i % 10 === 0 ? 'corner' : ['bottom', 'left', 'top', 'right'][Math.floor(i / 10)];
+      const cell = el('button', `sk-field ${side} ${f.type}${selected === i ? ' selected' : ''}${state.mortgaged[i] ? ' pledged' : ''}`);
       cell.type = 'button';
       [cell.style.gridRow, cell.style.gridColumn] = place(i);
       if (f.type === 'street') {
         const houses = state.houses[i] ?? 0;
-        const stripe = el('i', 'sk-stripe', houses === 5 ? '🏨' : '🏠'.repeat(houses));
+        const stripe = el('i', 'sk-stripe');
+        if (houses === 5) stripe.append(el('b', 'sk-hotel', 'H'));
+        else for (let n = 0; n < houses; n++) stripe.append(el('b', 'sk-house'));
+        if (houses) cell.classList.add('has-houses');
         stripe.style.background = COLORS[f.group];
         cell.append(stripe);
-      } else cell.append(el('span', 'sk-icon', ICONS[f.type]));
-      cell.append(el('span', 'sk-name', nameOf(state, i)));
-      if (f.price || f.amount) cell.append(el('span', 'sk-price', `${f.price ?? f.amount} €`));
+      }
+      const label = el('span', 'sk-label');
+      if (f.type !== 'street') label.append(el('span', 'sk-icon', ICONS[f.type]));
+      label.append(el('span', 'sk-name', soft(nameOf(state, i))));
+      if (f.price || f.amount) label.append(el('span', 'sk-price', `${f.price ?? f.amount} €`));
+      cell.append(label);
       if (owner) {
         const mark = el('i', 'sk-owner');
         mark.style.background = owner.color;
@@ -160,16 +190,17 @@ export const strassenView = standard(({ table }) => {
       node.append(cell);
     });
     const middle = el('div', 'sk-middle');
-    const shown = selected ?? state.buy ?? state.auction?.field ?? null;
-    if (shown !== null) middle.append(deed(shown));
-    else if (state.card) {
+    const head = el('div', 'sk-head-line');
+    head.append(el('span', 'sk-emblem', emblem), el('b', 'sk-title', 'Straßenkönig'), el('span', 'sk-theme', BOARD_NAMES[state.rules.board]));
+    const facts = [`Runde ${state.round}${state.rules.rounds ? `/${state.rules.rounds}` : ''}`];
+    if (state.rules.parking) facts.push(`Jackpot ${state.pot} €`);
+    head.append(el('small', '', facts.join(' · ')));
+    middle.append(head, tray);
+    if (state.card && selected === null) {
       const card = el('div', 'sk-card');
       card.append(el('b', '', state.card.title), el('p', '', state.card.text), el('small', '', name(state.card.by)));
       middle.append(card);
-    } else middle.append(el('span', 'sk-emblem', emblem), el('b', 'sk-title', 'Straßenkönig'), el('span', 'sk-theme', BOARD_NAMES[state.rules.board]));
-    const facts = [`Runde ${state.round}${state.rules.rounds ? `/${state.rules.rounds}` : ''}`];
-    if (state.rules.parking) facts.push(`Jackpot ${state.pot} €`);
-    middle.append(el('small', '', facts.join(' · ')));
+    } else middle.append(deed(selected ?? state.buy ?? state.auction?.field ?? state.pos[turn] ?? 0));
     node.append(middle);
     return node;
   };
@@ -248,8 +279,10 @@ export const strassenView = standard(({ table }) => {
     const table = board();
     const frame = el('div', `sk-frame${zoom ? ' zoomed' : ''}`);
     frame.append(table);
+    const inside = !globalThis.innerWidth || globalThis.matchMedia?.('(min-width: 700px)').matches;
     stage.append(act(zoom ? '🔍 Ganzes Brett' : '🔍 Brett vergrößern', () => { zoom = !zoom; draw(); }, 'sk-zoom'), frame);
     animate(table);
+    if (globalThis.ResizeObserver) new ResizeObserver(() => fit(table)).observe(table);
     // Vergrößert zur Figur hinscrollen, die dran ist
     if (zoom) frame.querySelector('.here')?.scrollIntoView?.({ block: 'nearest', inline: 'center' });
     const bar = el('div', 'cards sk-actions');
@@ -294,7 +327,9 @@ export const strassenView = standard(({ table }) => {
         bar.append(act('🤝 Tauschen', () => { trade = { to: null, give: [], take: [], money: 0 }; draw(); }));
       }
     }
-    keep.append(bar);
+    // Auf großen Bildschirmen wird direkt auf dem Brett gespielt
+    if (inside) table.querySelector('.sk-middle')?.append(bar);
+    else keep.append(bar);
     if (trade && mine && (phase === 'roll' || phase === 'end')) keep.append(tradeForm());
     else if (!actors.includes(me)) trade = null;
     const own = estate();
@@ -306,11 +341,11 @@ export const strassenView = standard(({ table }) => {
     const { state, sound } = data;
     // Bei neuem Wurf drehen sich die Würfel, die Karte in der Mitte macht Platz
     const rolled = seen !== null && state.rollNo !== seen;
-    if (rolled && !calm()) table.animate?.([{ transform: 'translateY(-14px) rotate(-4deg)' }, { transform: 'translateY(4px) rotate(3deg)' }, { transform: 'none' }], { duration: 600 });
+    if (rolled && !calm()) tray.animate?.([{ transform: 'translateY(-14px) rotate(-4deg)' }, { transform: 'translateY(4px) rotate(3deg)' }, { transform: 'none' }], { duration: 600 });
     if (rolled) { sound('dice'); selected = null; }
     seen = state.rollNo;
-    table.hidden = false;
-    state.dice.forEach((value, k) => dice[k].show(value, rolled));
     draw();
+    // Erst wenn die Würfel im Brett liegen, drehen sie sich sichtbar
+    setTimeout(() => state.dice.forEach((value, k) => dice[k].show(value, rolled)), 40);
   };
 });
