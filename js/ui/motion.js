@@ -4,7 +4,7 @@ import { calm } from './settings.js';
 
 import { fitHands } from './fit.js';
 
-const PIECES = '.pcard, .uno, .disc, .checker, .chessman, .pawn, .piece, .bigcard, .chip, .year, .letter:not(.blank), .tiles.water .tile:not(:empty), .stone, .claim, .drawn, .chips img';
+const PIECES = '.pcard, .uno, .disc, .checker, .chessman, .pawn, .piece, .bigcard, .chip, .year, .letter:not(.blank), .tiles.water .tile:not(:empty), .stone, .claim, .drawn';
 const EASE = 'cubic-bezier(.22, 1, .36, 1)';
 const BOUNCE = 'cubic-bezier(.34, 1.45, .64, 1)';
 

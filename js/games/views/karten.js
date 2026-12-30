@@ -3,6 +3,7 @@ import { el, playingCard, standard } from './kit.js';
 import { motion } from '../../ui/motion.js';
 import { calm } from '../../ui/settings.js';
 import { chipStack } from '../../ui/figures.js';
+import { fly, transfers } from '../../ui/flight.js';
 import { phase10 as p10, romme as rm, poker as pk } from '../logic/karten.js';
 
 const PFARBEN = ['#d0213b', '#1f6fd1', '#178a4a', '#c78100'];
@@ -403,12 +404,24 @@ export const rommeView = meldView({
   },
 });
 
-export const pokerView = standard(() => ({ state, mine, me, name, player, actors, stage, button }) => {
+export const pokerView = standard(({ api }) => {
+  let chips = null;
+  const chip = new URL('../../../assets/fig/chip-100.webp', import.meta.url).href;
+  return ({ state, mine, me, name, player, actors, stage, button }) => {
+  // Einsätze fliegen in die Mitte, der Topf zum Gewinner
+  const stacks = { ...state.chips, pot: state.pot };
+  const moves = chips ? transfers(chips, stacks) : [];
+  chips = stacks;
+  if (moves.length) setTimeout(() => {
+    const spot = (key) => stage.querySelector(key === 'pot' ? '.pot, .community' : `.seat[data-id="${key}"]`);
+    for (const m of moves) fly(spot(m.from), spot(m.to), chip, { count: Math.min(2 + Math.floor(m.amount / 40), 9), sound: api.sound });
+  }, 60);
   stage.append(el('p', 'caption', `Topf: ${state.pot} · Blind ${state.blind} · Hand ${Math.min(state.round, state.limit)}/${state.limit}`));
   stage.append(row('seats', ...state.order.map((id, i) => {
     const out = state.folded[id];
     const seat = el('div', `seat${id === me ? ' me' : ''}${out ? ' out' : ''}${actors.includes(id) && !state.over ? ' turn' : ''}`);
     seat.style.setProperty('--c', player(id)?.color ?? '#888');
+    seat.dataset.id = id;
     seat.append(el('b', '', `${name(id)}${i === state.dealer ? ' Ⓓ' : ''}`), chipStack(state.chips[id]), el('span', 'sum', String(state.chips[id])));
     if (state.bets[id]) seat.append(row('bet', chipStack(state.bets[id]), el('span', '', String(state.bets[id]))));
     else if (out) seat.append(el('span', 'bet', state.chips[id] ? 'raus' : 'pleite'));
@@ -432,4 +445,5 @@ export const pokerView = standard(() => ({ state, mine, me, name, player, actors
   if (call) button('Aussteigen', { type: 'fold' });
   const steps = [...new Set([state.current + state.raise, state.current + Math.max(state.raise, state.pot), all])].filter((to) => to > state.current && to <= all);
   for (const to of state.acted[me] ? [] : steps) button(to === all ? `All-in (${to})` : `Erhöhen auf ${to}`, { type: 'raise', to });
+  };
 });

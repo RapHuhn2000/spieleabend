@@ -2,8 +2,11 @@
 import { el, playingCard, standard } from './kit.js';
 import { createDie } from '../../ui/die.js';
 import { tokenStack } from '../../ui/figures.js';
+import { cupImage, liftCup, throwCup } from '../../ui/cup.js';
+import { fly, transfers } from '../../ui/flight.js';
 import { maexchen as mx, maumau as mm, schocken as so } from '../logic/tisch.js';
 
+const CHIP = new URL('../../../assets/fig/chip-schock.webp', import.meta.url).href;
 const SUITS = ['♣ Kreuz', '♠ Pik', '♥ Herz', '♦ Karo'];
 
 const row = (cls, ...nodes) => {
@@ -31,8 +34,9 @@ const shake = (node) => node.animate([
 
 export const maexchenView = standard(({ table, api }) => {
   const dice = [createDie(), createDie()];
-  const cup = el('div', 'cup');
+  const cup = cupImage('cup');
   const holder = row('dice', ...dice.map((d) => d.node));
+  table.classList.add('cup-table');
   table.append(cup, holder);
   let last = '';
   return ({ state, mine, stage, controls, button, send }) => {
@@ -41,12 +45,16 @@ export const maexchenView = standard(({ table, api }) => {
     const changed = key !== last;
     last = key;
     table.hidden = false;
+    // Deckt jemand auf, hebt sich nur der Becher; bei einem eigenen Wurf wird geschüttelt und gekippt
+    const lifted = changed && !!state.reveal && !cup.hidden;
     holder.hidden = !shown;
     cup.hidden = !!shown;
     if (shown) {
-      dice.forEach((d, i) => d.show(shown[i], changed));
-      if (changed) { dice.forEach((d) => shake(d.node)); api.sound('roll'); }
-    } else if (changed) shake(cup);
+      let wait = 0;
+      if (changed && !lifted) { wait = throwCup(table); api.sound('rattle'); setTimeout(() => api.sound('roll'), wait); }
+      dice.forEach((d, i) => d.show(shown[i], changed && !lifted, wait));
+      if (lifted) { liftCup(table); api.sound('roll'); }
+    } else if (changed) { shake(cup); api.sound('rattle'); }
     if (state.claim) stage.append(el('p', 'bigcard claim-card', `Ansage: ${state.claim === 21 ? 'Mäxchen (21)' : state.claim}`));
     if (!mine) return;
     if (state.phase === 'roll') button('🎲 Würfeln', { type: 'roll' }, 'primary big');
@@ -72,8 +80,10 @@ export const schockenView = standard(({ table, api }) => {
     node.append(die.node, blank);
     return { node, die, blank };
   });
+  table.classList.add('cup-table');
   table.append(row('dice', ...cubes.map((c) => c.node)));
   let last = null;
+  let chips = null;
   return ({ state, mine, name, player, actors, stage, button, send }) => {
     // Zwischen zwei Zügen bleibt der letzte Wurf liegen
     const old = !state.throws && state.lastThrow;
@@ -85,6 +95,7 @@ export const schockenView = standard(({ table, api }) => {
     last = key;
     table.hidden = false;
     let rolled = false;
+    const wait = thrown && fresh?.some(Boolean) ? throwCup(table) : 0;
     cubes.forEach(({ node, die, blank }, i) => {
       const value = dice[i];
       die.node.hidden = !value;
@@ -94,14 +105,15 @@ export const schockenView = standard(({ table, api }) => {
       node.onclick = () => send({ type: 'hold', i });
       if (!value) return;
       const spin = thrown && !!fresh?.[i];
-      die.show(value, spin);
-      if (spin) { rolled = true; setTimeout(() => shake(die.node), i * 70); }
+      die.show(value, spin, wait + i * 70);
+      if (spin) rolled = true;
     });
-    if (rolled) api.sound('roll');
+    if (rolled) { api.sound('rattle'); setTimeout(() => api.sound('roll'), wait); }
     if (old) stage.append(el('p', 'bigcard claim-card', `${name(state.lastThrow.id)}: ${so.rate(state.lastThrow.dice).name}`));
     stage.append(row('seats', ...state.order.map((id) => {
       const seat = el('div', `seat${actors.includes(id) && !state.over ? ' turn' : ''}`);
       seat.style.setProperty('--c', player(id)?.color ?? '#888');
+      seat.dataset.id = id;
       const result = state.results[id];
       seat.append(el('b', '', name(id)), tokenStack(state.chips[id]), el('span', 'sum', `${state.chips[id]} Chips`));
       if (result) seat.append(el('span', 'bet', so.rate(result.dice).name));
@@ -110,6 +122,14 @@ export const schockenView = standard(({ table, api }) => {
       return seat;
     })));
     stage.append(row('pot', tokenStack(state.stock)), el('p', 'caption', `${state.mode === 'party' ? '' : state.half === 3 ? 'Finale · ' : `${state.half}. Hälfte · `}Vorrat: ${state.stock} Chips · Wurf ${state.throws}/${state.max}`));
+    // Chips wandern sichtbar vom Vorrat oder von Person zu Person
+    const stacks = { ...state.chips, pot: state.stock };
+    const moves = chips ? transfers(chips, stacks) : [];
+    chips = stacks;
+    if (moves.length) setTimeout(() => {
+      const spot = (key) => stage.querySelector(key === 'pot' ? '.pot' : `.seat[data-id="${key}"]`);
+      for (const m of moves) fly(spot(m.from), spot(m.to), CHIP, { count: Math.min(m.amount, 9), size: 40, sound: api.sound });
+    }, 60);
     if (!mine) return;
     button(state.throws ? '🎲 Nochmal' : '🎲 Würfeln', { type: 'roll' }, 'primary big');
     if (so.turnable(state).length) button('🔄 Sechsen zu Eins drehen', { type: 'turn' }, 'primary');

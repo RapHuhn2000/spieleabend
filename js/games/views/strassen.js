@@ -133,7 +133,9 @@ export const strassenView = standard(() => {
     const [x, y] = spot(from);
     const [tx, ty] = spot(to);
     for (let k = 0; k < Math.min(9, 3 + Math.floor(amount / 40)); k++) {
-      const bill = el('i', 'sk-bill', '💶');
+      const bill = el('img', 'sk-bill');
+      bill.src = asset(k % 3 === 2 ? 'muenze' : 'schein');
+      bill.alt = '';
       document.body.append(bill);
       const side = (k % 2 ? 1 : -1) * (20 + k * 9);
       bill.animate([

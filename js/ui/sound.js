@@ -17,6 +17,7 @@ const TONES = {
   jail: [[294, 0, 0.18, 0.05], [262, 0.18, 0.18, 0.05], [196, 0.36, 0.45, 0.05]],
   jackpot: [[523, 0, 0.14, 0.05], [659, 0.1, 0.14, 0.05], [784, 0.2, 0.14, 0.05], [1047, 0.3, 0.14, 0.05], [784, 0.42, 0.14, 0.04], [1319, 0.52, 0.6, 0.045]],
   stop: [[150, 0, 0.07, 0.08]],
+  clink: [[2900, 0, 0.04, 0.02], [4100, 0.01, 0.05, 0.015]],
 };
 // Walzen und Kugel: viele kurze Klicks hintereinander, die Kugel wird dabei langsamer
 const clicks = (count, gap, slow, pitch, level) => {
@@ -31,6 +32,7 @@ const clicks = (count, gap, slow, pitch, level) => {
 // Karten und Würfel klingen als gefiltertes Rauschen: [Beginn, Dauer, Filter in Hz, Lautstärke]
 const NOISE = {
   card: [[0, 0.09, 2600, 0.06]],
+  rattle: clicks(16, 0.045, 1.0, 1400, 0.09),
   reels: clicks(26, 0.07, 1.0, 2200, 0.05),
   wheel: clicks(46, 0.035, 1.052, 3200, 0.06),
   roll: [[0, 0.05, 1500, 0.09], [0.07, 0.045, 1900, 0.07], [0.15, 0.05, 1300, 0.08], [0.24, 0.07, 1700, 0.06]],

@@ -177,6 +177,19 @@ def checker_board(n, s, a='light', b='wood'):
         for j in range(n):
             box((s,s,.16), ((i-(n-1)/2)*s, (j-(n-1)/2)*s, -.08), a if (i+j)%2 else b, bevel=.01)
 
+def poly(points, loc, c, depth=.3, **k):
+    # Fläche aus (x, z)-Punkten, nach hinten ausgezogen
+    n = len(points)
+    verts = [(x, -depth/2, z) for x, z in points] + [(x, depth/2, z) for x, z in points]
+    faces = [list(range(n)), list(range(2*n-1, n-1, -1))] + [[i, i+n, (i+1) % n+n, (i+1) % n] for i in range(n)]
+    m = bpy.data.meshes.new('p'); m.from_pydata(verts, [], faces); m.update()
+    o = bpy.data.objects.new('p', m); bpy.context.collection.objects.link(o)
+    return done(o, c, loc, bevel=.04, smooth=False, **k)
+
+def star(loc, c, R=1.0, r=.45, depth=.3, **k):
+    pts = [(math.sin(i*math.pi/8)*(R if i % 2 == 0 else r), math.cos(i*math.pi/8)*(R if i % 2 == 0 else r)) for i in range(16)]
+    return poly(pts, loc, c, depth, **k)
+
 # ---------- Die Spiele ----------
 def kniffel():
     die((-1.25,.2,.6), 25, 1.2, 6, 5); die((.15,-.5,.55), -15, 1.1, 5, 3); die((1.35,.4,.5), 40, 1.0, 3, 6)
@@ -225,12 +238,15 @@ def viergewinnt():
             if (x,z) in filled: cyl(.3,.12,(p[0],-.02,p[2]),filled[(x,z)],rot=(90,0,0))
     cyl(.3,.12,(1.45,-.2,3.55),'yellow',rot=(90,0,20))
 def schiffe():
-    box((4.6,3.4,.2),(0,0,-.2),'cyan',bevel=.1,rough=.08)
-    box((2.6,.8,.45),(-.1,0,.2),'silver',bevel=.2); cone(.56,0,.9,(1.62,0,.2),'silver',rot=(0,90,0),verts=4)
-    box((1.0,.55,.45),(-.4,0,.62),'silver'); box((.45,.4,.35),(-.4,0,1.0),'white')
-    cyl(.14,.6,(-.9,0,1.05),'red'); cyl(.08,.9,(.55,-.02,.62),'dark',rot=(0,80,0))
-    for x,y in ((1.5,-1.1),(-1.7,.9)): ring(.3,.06,(x,y,0),'white')
-    ball(.28,(1.6,.9,.4),'orange',emit=4)
+    box((5,3.4,.2),(0,0,-.25),'blue',bevel=.1,rough=.06)
+    poly([(-2.0,.55),(1.55,.55),(2.3,.95),(-2.0,.95)],(0,0,0),'silver',.9)
+    poly([(-2.0,.05),(1.2,.05),(1.55,.55),(-2.0,.55)],(0,0,0),'red',.85)
+    box((1.3,.7,.5),(-.35,0,1.2),'silver'); box((.7,.55,.4),(-.45,0,1.65),'white'); cyl(.13,.55,(-.9,0,2.0),'dark'); cyl(.04,.9,(-.3,0,2.3),'dark')
+    for x in (.75,-1.5):
+        cyl(.34,.3,(x,0,1.1),'silver'); cyl(.07,.9,(x+(.55 if x>0 else -.55),0,1.18),'dark',rot=(0,90,0))
+    for k in range(9): ball(.18+.1*((k*7)%3)/2,(-2.1+k*.55,-.62,-.05),'white',scale=(1.4,.6,.5))
+    ring(.72,.07,(1.55,-.9,1.55),'red',rot=(90,0,0),emit=1.5)
+    for dx,dz,w,h in ((0,.72,.08,.5),(0,-.72,.08,.5),(.72,0,.5,.08),(-.72,0,.5,.08)): box((w,.08,h),(1.55+dx,-.9,1.55+dz),'red',bevel=.02,emit=1.5)
 def kaesekaestchen():
     board(3.9,3.3,'white')
     for i in range(4):
@@ -243,9 +259,12 @@ def schwimmen():
     fan([('A','♠','black'), ('K','♠','black'), ('10','♠','black')], step=.85)
     for x in (-1.9, 1.9): chips((x,-.6,0),3,'blue',.4)
 def schwarzerpeter():
-    card((-.9,.3,1.1), '♥', '', 'red', lean=-16, scale=1.0); card((.9,.3,1.1), '', '', 'purple', lean=16, back=True)
-    card((0,-.3,1.35), '', '', 'black', scale=1.35)
-    skull_free_ghost((0,-.55,.55), 'black'); cyl(.55,.1,(0,-.55,2.1),'black'); cyl(.36,.5,(0,-.55,2.4),'black')
+    card((-1.0,.35,1.15),'7','♥','red',lean=-20); card((1.0,.35,1.15),'7','♦','red',lean=20)
+    card((0,-.35,1.3),'','','black',face='black',scale=1.35)
+    text('♠',(0,-.5,1.2),'white',1.5,font=SYM,depth=.04,rot=(82,0,0))
+    cyl(.62,.1,(0,-.5,2.55),'dark'); cyl(.42,.62,(0,-.5,2.9),'dark'); cyl(.44,.14,(0,-.5,2.72),'red')
+    for d in (-.22,.22): cone(.24,0,.42,(d,-.75,.45),'red',rot=(0,90 if d<0 else -90,0),verts=4)
+    ball(.1,(0,-.75,.45),'red')
 def maexchen():
     cone(1.15,.75,1.6,(-.8,.6,1.1),'wood',rot=(0,-55,0)); die((.6,-.5,.5),20,1.0,2,4); die((1.7,.2,.45),-30,.9,1,5)
 def schocken():
@@ -268,22 +287,23 @@ def schafkopf():
     fan([('O','♣','black'), ('O','♠','black'), ('A','♥','red')], step=.75)
     cyl(.55,1.2,(1.95,-.4,.6),'gold',rough=.08); cyl(.58,.3,(1.95,-.4,1.33),'white'); ring(.34,.09,(2.55,-.4,.65),'silver',rot=(90,0,0))
 def knall():
-    checker_board(5,.8,'green','dark'); bomb((-.5,-.3,0),1.0)
-    for x,y in ((1.2,.6),(-1.6,.9),(1.4,-.9)): box((.7,.7,.7),(x,y,.35),'orange',bevel=.06)
-    skull_free_ghost((.9,-.2,0),'blue')
+    checker_board(5,.8,'green','dark'); bomb((-.45,-.25,0),1.3)
+    for x,y in ((1.35,.7),(-1.65,.9),(1.55,-.8)): box((.72,.72,.72),(x,y,.36),'orange',bevel=.06)
+    star((1.35,.2,1.9),'orange',1.0,.45,emit=2.5); star((1.35,0,1.9),'yellow',.6,.28,emit=4)
 def geo():
-    ball(1.35,(0,.2,1.4),'blue',rough=.2)
-    random.seed(4)
-    for _ in range(16):
-        v = Vector((random.uniform(-1,1),random.uniform(-1,.2),random.uniform(-1,1))).normalized()
-        ball(random.uniform(.2,.5), Vector((0,.2,1.4)) + v*1.12, 'green', scale=(1,1,.75))
-    cone(0,.34,.75,(.6,-1.35,2.3),'red'); ball(.4,(.6,-1.35,2.85),'red'); ball(.15,(.6,-1.7,2.9),'white')
+    for i,x in enumerate((-1.25,0,1.25)):
+        box((1.3,2.4,.09),(x,0,.12 if i==1 else .1),'sand' if i!=1 else 'light',rot=(0,(-9,9,-9)[i],0),bevel=.02)
+    for x,y,rx,ry in ((-1.3,.4,.45,.6),(.1,.55,.55,.4),(1.3,-.3,.4,.65),(-.5,-.6,.3,.3)): ball(.9,(x,y,.17),'green',scale=(rx,ry,.08))
+    for k in range(9): ball(.07,(-1.4+k*.2,-.75+.25*math.sin(k*.8),.32),'dark')
+    cone(0,.55,1.2,(.45,-.3,.95),'red'); ball(.62,(.45,-.3,1.9),'red',rough=.12); ball(.25,(.45,-.88,1.95),'white')
 def meme():
-    box((3.3,.2,2.5),(0,0,1.45),'gold',metal=1); box((2.9,.1,2.1),(0,-.12,1.45),'cyan')
-    ball(.7,(0,-.2,1.4),'yellow',scale=(1,.35,1))
-    for d in (-.25,.25): ball(.1,(d,-.48,1.6),'black')
-    ring(.3,.06,(0,-.46,1.25),'black',rot=(90,0,0)); box((.75,.12,.34),(0,-.46,1.43),'yellow',bevel=0)
-    text('LOL',(0,-.35,2.2),'white',.55,depth=.08); text('MEME',(0,-.35,.68),'white',.55,depth=.08)
+    ball(1.35,(0,0,1.4),'yellow',rough=.2)
+    for d in (-.5,.5):
+        for a,x in ((35,-.17),(-35,.17)): box((.45,.14,.14),(d+x,-1.25,1.78),'black',rot=(0,a,0),bevel=.05)
+    poly([(-.85,1.28),(.85,1.28),(.68,.82),(.32,.55),(0,.48),(-.32,.55),(-.68,.82)],(0,-1.27,0),'dark',.14)
+    box((1.45,.1,.2),(0,-1.38,1.17),'white',bevel=.04); ball(.34,(0,-1.34,.72),'red',scale=(1.3,.4,.7))
+    for d in (-1,1): ball(.3,(d*1.18,-.75,1.35),'cyan',scale=(.8,.8,1.25),rough=.04)
+    text('LOL',(0,-.6,3.05),'white',.8,depth=.14)
 def wortbombe():
     bomb((.9,.1,0),1.1)
     for i,(ch,c) in enumerate((('A','red'),('B','yellow'),('C','green'))):
@@ -298,25 +318,40 @@ def slf():
         box((2.6,.35,.7),(-.45+i*.2,0,2.15-i*.8),c,bevel=.15); text(t,(-.45+i*.2,-.25,2.15-i*.8),'white',.45)
     pencil((1.8,-.4,1.3), 30)
 def hitster():
-    cyl(1.45,.1,(-.3,.2,1.5),'black',rot=(90,0,0),rough=.15)
-    for r in (.75,.95,1.15,1.32): ring(r,.012,(-.3,.13,1.5),'dark',rot=(90,0,0))
-    cyl(.55,.06,(-.3,.12,1.5),'pink',rot=(90,0,0)); cyl(.08,.1,(-.3,.08,1.5),'silver',rot=(90,0,0),metal=1)
-    text('♫',(1.55,-.3,2.2),'gold',1.3,font=SYM,depth=.14,metal=1); text('♪',(1.75,-.5,.8),'cyan',.9,font=SYM,depth=.12,emit=.4)
+    cyl(1.3,.1,(0,.25,1.45),'black',rot=(90,0,0),rough=.15)
+    for r in (.7,.9,1.08): ring(r,.012,(0,.18,1.45),'dark',rot=(90,0,0))
+    cyl(.5,.06,(0,.17,1.45),'pink',rot=(90,0,0)); cyl(.08,.1,(0,.12,1.45),'silver',rot=(90,0,0),metal=1)
+    for i in range(25):
+        a = math.radians(-5+i*190/24)
+        ball(.17,(math.cos(a)*1.55,-.1,1.45+math.sin(a)*1.55),'gold',metal=1)
+    for d in (-1,1):
+        cyl(.55,.45,(d*1.55,-.15,1.15),'red',rot=(0,90,0),bevel=.15); cyl(.45,.2,(d*1.22,-.15,1.15),'dark',rot=(0,90,0),bevel=.08)
+    text('♫',(-1.6,-.5,3.0),'cyan',1.0,font=SYM,depth=.12,emit=.5); text('♪',(1.65,-.5,2.9),'pink',.9,font=SYM,depth=.12,emit=.5)
 def werwolf():
-    ball(1.2,(.9,1.0,2.1),'yellow',emit=1.6)
-    ball(.8,(-.5,-.2,1.0),'dark',rough=.7); ball(.45,(-.5,-.85,.82),'dark',scale=(.85,1.25,.75),rough=.7); ball(.13,(-.5,-1.42,.95),'black')
-    for d in (-.48,.48):
-        cone(.32,0,.9,(-.5+d,-.1,1.85),'dark',rot=(0,d*40,0),verts=4)
-        ball(.12,(-.5+d*.55,-.92,1.22),'orange',emit=8)
-    for d in (-.18,0,.18): cone(.06,0,.2,(-.5+d,-1.22,.55),'white',rot=(180,0,0))
+    ball(1.45,(.2,1.2,1.95),'sand',emit=1.15)
+    for x,z,r in ((-.4,2.5,.22),(.85,2.1,.3),(.3,1.35,.16)): ball(r,(x,-.18,z),'light',scale=(1,.2,1),emit=.6)
+    poly([(-.9,.35),(-.95,1.1),(-.7,1.65),(-.3,1.95),(-.25,2.4),(-.02,2.12),(.12,2.55),(.25,2.18),(.55,2.75),(1.05,3.15),(1.12,2.98),(.82,2.6),(1.05,2.55),(.72,2.3),(.6,1.85),(.75,1.2),(.68,.35),(.38,.35),(.34,1.05),(.02,.8),(.1,.35),(-.2,.35),(-.28,.9),(-.55,.35)],(0,-.6,0),'dark',.3)
+    poly([(-.85,1.0),(-1.5,.55),(-1.85,.9),(-1.6,.35),(-.8,.35)],(0,-.55,0),'dark',.22)
+    ball(.09,(.42,-.8,2.42),'orange',emit=9)
+    ball(1.6,(0,-.3,-.75),'black',scale=(1.6,.8,.75),rough=.8)
 def montagsmaler():
-    box((3.1,.15,2.3),(0,.2,1.5),'white'); box((3.3,.1,2.5),(0,.3,1.5),'wood')
-    ring(.45,.07,(-.6,.05,1.6),'orange',rot=(90,0,0))
-    for a in range(0,360,45): box((.34,.07,.09),(-.6+math.cos(math.radians(a))*.75,.05,1.6+math.sin(math.radians(a))*.75),'orange',rot=(0,-a,0))
-    cone(.45,0,.6,(.7,.05,1.75),'red',verts=4); box((.6,.1,.55),(.7,.08,1.2),'blue'); pencil((1.7,-.5,1.1), 40)
+    box((3.0,.14,2.2),(0,.2,1.75),'white'); box((3.2,.1,2.4),(0,.3,1.75),'wood')
+    for x,a in ((-1.15,12),(1.15,-12)): box((.14,.14,1.6),(x,.45,.45),'wood',rot=(0,a,0))
+    box((1.0,.08,.8),(-.45,.05,1.45),'orange'); cone(.82,0,.6,(-.45,.05,2.15),'red',rot=(0,0,45),verts=4); box((.26,.05,.4),(-.45,-.01,1.27),'blue')
+    ball(.34,(.85,.08,2.3),'yellow',scale=(1,.2,1),emit=.5); ball(.5,(.9,.08,1.25),'green',scale=(1,.15,.8)); box((.1,.05,.4),(.9,.04,.85),'wood')
+    ball(.75,(1.35,-.6,.45),'light',scale=(1,.18,.75))
+    for x,z,c in ((1.0,.62,'red'),(1.35,.75,'blue'),(1.72,.6,'green'),(1.1,.28,'yellow')): ball(.14,(x,-.76,z),c,scale=(1,.5,1))
+    group([cyl(.08,1.5,(0,0,0),'red'), cyl(.11,.25,(0,0,.85),'silver',metal=1), cone(.13,0,.45,(0,0,1.18),'dark')], (-1.6,-.6,1.0), lean=-35)
 def gartic():
-    bubble((-.8,.3,2.1),'white',1.1); text('?',(-.8,.05,2.1),'purple',.9)
-    bubble((.9,-.3,1.0),'purple',1.2); ring(.25,.06,(.6,-.55,1.05),'white',rot=(90,0,0)); cone(.3,0,.45,(1.25,-.55,1.0),'yellow',verts=4)
+    bubble((-.95,.3,2.3),'white',1.15); text('KATZE',(-.95,.05,2.3),'purple',.46)
+    box((2.0,.14,1.75),(.85,-.3,1.0),'white',rot=(0,6,0),bevel=.1)
+    ring(.45,.055,(.85,-.45,.9),'dark',rot=(90,0,0))
+    for d in (-.33,.33): poly([(d-.17,1.22),(d+.17,1.22),(d*1.25,1.68)],(.85,-.45,0),'dark',.08)
+    for d in (-.17,.17): ball(.075,(.85+d,-.48,.98),'dark')
+    cone(.09,0,.12,(.85,-.48,.82),'pink',rot=(180,0,0))
+    for z in (.82,.7):
+        for d in (-.52,.52): box((.4,.04,.035),(.85+d,-.48,z),'dark',bevel=0)
+    text('➜',(-1.15,-.5,.9),'yellow',1.3,font=SYM,depth=.12,rot=(90,25,0))
 def skribbl():
     pts = [(-1.7+k*.11, -.4+.2*math.sin(k*.55), .1) for k in range(26)]
     board(4.2,2.8,'white')
@@ -325,14 +360,20 @@ def skribbl():
 def codenames():
     colors = ['red','sand','blue','sand','dark','red','blue','sand','red']
     for i,c in enumerate(colors):
-        box((1.1,.75,.14),((i%3-1)*1.2,(1-i//3)*.85,0),c,bevel=.06)
-    skull_free_ghost((0,0,.05),'dark'); cyl(.85,.1,(0,0,1.55),'black'); cyl(.5,.55,(0,0,1.85),'black')
+        x,y = (i%3-1)*1.3,(1-i//3)*.95
+        box((1.18,.82,.14),(x,y,0),c,bevel=.06); box((.85,.24,.02),(x,y-.2,.085),'white',bevel=.01)
+    ring(.75,.13,(.35,-.55,1.05),'silver',rot=(62,0,0),metal=1)
+    cyl(.68,.05,(.35,-.55,1.05),'cyan',rot=(62,0,0),rough=.02,bevel=0)
+    cyl(.15,1.25,(1.25,-1.0,.6),'wood',rot=(55,58,0))
+    text('?',(.35,-.75,1.1),'white',.85,rot=(62,0,0),depth=.05)
 def galgen():
-    box((3.4,1.2,.22),(0,0,0),'wood'); box((.2,.2,3.0),(-1.3,0,1.5),'wood'); box((1.9,.2,.2),(-.45,0,3.0),'wood'); box((.14,.14,1.1),(-.85,0,2.6),'wood',rot=(0,45,0))
-    cyl(.03,.55,(.3,0,2.62),'light'); ball(.33,(.3,0,2.05),'yellow')
-    for d in (-.11,.11): ball(.05,(.3+d,-.3,2.1),'black')
-    cyl(.07,.8,(.3,0,1.35),'blue')
-    for i,ch in enumerate('A_C'): text(ch,(.2+i*.65,-.65,.35),'white',.7)
+    box((3.6,1.2,.22),(0,0,0),'wood'); box((.22,.22,3.0),(-1.4,.2,1.5),'wood'); box((1.9,.22,.22),(-.55,.2,3.0),'wood'); box((.15,.15,1.1),(-.95,.2,2.6),'wood',rot=(0,45,0))
+    cyl(.035,.55,(.25,.2,2.65),'light'); ring(.28,.06,(.25,.2,2.1),'white',rot=(90,0,0))
+    cyl(.05,.75,(.25,.2,1.45),'white'); box((.75,.09,.09),(.25,.2,1.55),'white',rot=(0,0,0))
+    for a,x in ((35,.08),(-35,.42)): box((.09,.09,.65),(x,.2,.85),'white',rot=(0,a,0))
+    for i,ch in enumerate(('A','?','C')):
+        x = -.55+i*.85
+        box((.72,.35,.8),(x,-.75,.55),'yellow' if i!=1 else 'red',bevel=.12); text(ch,(x,-.95,.55),'dark' if i!=1 else 'white',.55)
 def strassen():
     board(4.2,3.4,'green')
     house((-1.4,.6,0),'green','green',1.1); house((-.55,.9,0),'green','green',1.1); house((.7,.6,0),'red','red',1.5)

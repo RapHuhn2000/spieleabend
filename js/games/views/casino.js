@@ -133,7 +133,9 @@ export const casinoView = standard(() => {
     else if (big) showMoment({ icon: '🎉', title: 'Großgewinn!', text: `+${result.win} Chips` });
     if (big && !calm() && globalThis.document?.body) {
       for (let k = 0; k < 24; k++) {
-        const coin = el('i', 'cs-coin', '🪙');
+        const coin = el('img', 'cs-coin');
+        coin.src = asset('fig/muenze');
+        coin.alt = '';
         coin.style.left = `${Math.random() * 100}vw`;
         coin.style.animationDelay = `${Math.random() * 0.8}s`;
         document.body.append(coin);

@@ -1,5 +1,6 @@
 // 3D-Würfel aus CSS, für alle Spielansichten.
 import { el } from './dom.js';
+import { calm } from './settings.js';
 
 const PIPS = { 1: [5], 2: [3, 7], 3: [3, 5, 7], 4: [1, 3, 7, 9], 5: [1, 3, 5, 7, 9], 6: [1, 3, 4, 6, 7, 9] };
 // Lage der Seiten auf dem Würfel und Drehung, die eine Seite nach vorn bringt
@@ -23,8 +24,26 @@ export function createDie() {
   let angle = [0, 0];
   return {
     node: box,
-    show(value, spin) {
-      angle = angle.map((now, axis) => now + ((((SHOW[value][axis] - now) % 360) + 360) % 360) + (spin ? 720 : 0));
+    show(value, spin, delay = 0) {
+      const thrown = spin && !calm() && !!box.animate;
+      const turns = () => (spin ? 360 * (2 + Math.floor(Math.random() * 2)) : 0);
+      angle = angle.map((now, axis) => now + ((((SHOW[value][axis] - now) % 360) + 360) % 360) + turns());
+      cube.style.transitionDelay = `${thrown ? delay : 0}ms`;
+      cube.style.transitionDuration = thrown ? '1.05s' : '';
+      if (thrown) {
+        // Der Würfel fliegt herein, springt zweimal auf und bleibt liegen
+        const x = (Math.random() - 0.5) * 140;
+        const at = (dx, dy, sx = 1, sy = 1) => ({ transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})` });
+        box.animate([
+          { ...at(x, -110, 1.25, 1.25), opacity: 0, easing: 'ease-in' },
+          { ...at(x * 0.75, -95, 1.2, 1.2), opacity: 1, offset: 0.08, easing: 'ease-in' },
+          { ...at(x * 0.35, 4, 1.14, 0.84), offset: 0.42, easing: 'ease-out' },
+          { ...at(x * 0.18, -42), offset: 0.6, easing: 'ease-in' },
+          { ...at(x * 0.06, 3, 1.08, 0.91), offset: 0.76, easing: 'ease-out' },
+          { ...at(0, -12), offset: 0.87, easing: 'ease-in' },
+          at(0, 0),
+        ], { duration: 1100, delay, fill: 'backwards' });
+      }
       cube.style.transform = `translateZ(calc(var(--die) / -2)) rotateX(${angle[0]}deg) rotateY(${angle[1]}deg)`;
     },
   };
