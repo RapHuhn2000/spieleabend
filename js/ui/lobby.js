@@ -100,7 +100,7 @@ export function renderLobby(snapshot, send) {
   const ready = guests.filter((p) => p.ready).length;
 
   $('player-count').textContent = `${people.length} dabei${guests.length ? ` · ${ready}/${guests.length} bereit` : ''}`;
-  $('players').replaceChildren(...people.map((player) => {
+  $('players').replaceChildren(...people.map((player, place) => {
     const item = el('li', player.online ? 'player' : 'player off');
     item.style.setProperty('--c', player.color);
     const tags = [
@@ -110,6 +110,17 @@ export function renderLobby(snapshot, send) {
       player.online ? '' : 'offline',
     ].filter(Boolean).join(' ');
     item.append(el('span', 'avatar', player.avatar), el('span', 'pname', player.name), el('span', 'tags', tags));
+    // Gastgeber setzt Bots um; die Reihenfolge der Liste ist die Zugreihenfolge
+    if (isHost && player.bot) {
+      for (const [dir, sign, text] of [[-1, '▲', 'nach vorne'], [1, '▼', 'nach hinten']]) {
+        const shift = el('button', 'kick shift', sign);
+        shift.type = 'button';
+        shift.disabled = !people[place + dir];
+        shift.setAttribute('aria-label', `${player.name} ${text} setzen`);
+        shift.onclick = () => send({ t: 'seat', id: player.id, dir });
+        item.append(shift);
+      }
+    }
     if (isHost && player.id !== snapshot.host) {
       const kick = el('button', 'kick', '✕');
       kick.setAttribute('aria-label', `${player.name} entfernen`);

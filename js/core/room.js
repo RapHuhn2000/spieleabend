@@ -319,6 +319,18 @@ export function handle(room, id, msg, now, rnd) {
       hostOnly(id);
       addBot(room);
       return;
+    case 'seat': {
+      // Bots in der Sitzreihenfolge verschieben; sie bestimmt, wer nach wem dran ist
+      hostOnly(id);
+      if (room.match) fail('Umsetzen geht nur in der Lobby.');
+      const people = room.players.filter((p) => !p.screen);
+      const at = people.findIndex((p) => p.id === String(msg.id));
+      const other = people[at + (msg.dir < 0 ? -1 : 1)];
+      if (!people[at]?.bot || !other) return;
+      const [a, b] = [room.players.indexOf(people[at]), room.players.indexOf(other)];
+      [room.players[a], room.players[b]] = [room.players[b], room.players[a]];
+      return;
+    }
     case 'start':
       hostOnly(id);
       startMatch(room, rnd);

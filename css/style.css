@@ -846,3 +846,8 @@ body.screen .game:focus-visible { transform: scale(1.05); }
 .podium-others { margin-bottom: 1rem; opacity: .85; }
 @keyframes podium-up { from { opacity: 0; transform: translateY(3rem); } }
 @media (prefers-reduced-motion: reduce) { .podium-column { animation: none; } }
+
+/* Bots umsetzen */
+.kick.shift { color: #fff; }
+.kick.shift:disabled { opacity: .25; cursor: default; }
+

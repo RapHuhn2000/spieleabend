@@ -241,3 +241,16 @@ test('Statistik: jede beendete Runde zählt einmal, Abbrüche nicht', () => {
   const draw = book(stats, { ...match, id: 'm4', state: { ...match.state, winners: [] } }, names, 0);
   assert.equal(summary(draw.people.Anna).draws, 1);
 });
+
+test('Bots lassen sich in der Lobby umsetzen, Menschen nicht', () => {
+  const r = room(2);
+  handle(r, 'p1', { t: 'bot' }, 0, rnd);
+  const bot = r.players.at(-1).id;
+  handle(r, 'p1', { t: 'seat', id: bot, dir: -1 }, 0, rnd);
+  assert.deepEqual(r.players.map((p) => p.id), ['p1', bot, 'p2']);
+  handle(r, 'p1', { t: 'seat', id: 'p2', dir: -1 }, 0, rnd);
+  assert.deepEqual(r.players.map((p) => p.id), ['p1', bot, 'p2']);
+  assert.throws(() => handle(r, 'p2', { t: 'seat', id: bot, dir: 1 }, 0, rnd), RoomError);
+  handle(r, 'p1', { t: 'start' }, 0, rnd);
+  assert.deepEqual(r.match.players, ['p1', bot, 'p2']);
+});
