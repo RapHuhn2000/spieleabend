@@ -326,3 +326,17 @@ test('Doppelkopf: feste Abrechnungsfälle', () => {
   assert.equal(fox('b'), 1);
   assert.equal(fox('c'), 2);
 });
+
+test('Mensch ärgere dich nicht: alle starten im Haus, raus nur mit 6, drei Versuche', () => {
+  const g = getGame('maedn');
+  let s = g.create(['p1', 'p2'], rnd, {});
+  assert.deepEqual(s.pieces.p1, [-1, -1, -1, -1]);
+  const roll = (value) => () => (value - 0.5) / 6;
+  s = g.action(s, 'p1', { type: 'roll' }, roll(5));
+  s = g.action(s, 'p1', { type: 'roll' }, roll(2));
+  assert.equal(g.turnOf(s), 'p1');
+  s = g.action(s, 'p1', { type: 'roll' }, roll(6));
+  assert.equal(s.phase, 'move');
+  s = g.action(s, 'p1', { type: 'piece', index: s.legal[0] }, rnd);
+  assert.ok(s.pieces.p1.includes(0));
+});

@@ -1,13 +1,10 @@
 // Brett und Figuren von „Mensch ärgere dich nicht“ (nur Darstellung).
 import { el } from '../../ui/dom.js';
-import { svgSprite } from '../../ui/figures.js';
 import { createDie } from '../../ui/die.js';
 import { HOME, TRACK_LENGTH, fieldOf } from './logic.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
 const SEAT_COLORS = ['#e53950', '#2f7ae5', '#2eab57', '#f2bd1d'];
-// Passende gerenderte Spielfigur je Sitzfarbe
-const KEGEL = [0, 3, 6, 1];
 // Koordinaten im 11×11-Raster: [Spalte, Zeile]
 const TRACK = [
   [0, 4], [1, 4], [2, 4], [3, 4], [4, 4], [4, 3], [4, 2], [4, 1], [4, 0], [5, 0],
@@ -60,10 +57,14 @@ function drawBoard() {
   return root;
 }
 
+// Klassische Holzfigur als Zeichnung: auch klein klar zu erkennen
 function createPiece(color) {
   const group = svg('g', { class: 'piece' });
   const body = svg('g', { class: 'kegel' });
-  body.append(svgSprite(`kegel-${KEGEL[SEAT_COLORS.indexOf(color)] ?? 0}`, -23, -38, 46, 57.5));
+  const foot = svg('path', { d: 'M -6 -5 C -6 3 -15 10 -15 16 C -15 23 15 23 15 16 C 15 10 6 3 6 -5 Z' });
+  const head = svg('circle', { cx: 0, cy: -12, r: 9.5 });
+  for (const part of [foot, head]) part.style.fill = color;
+  body.append(foot, head, svg('ellipse', { cx: -3.5, cy: -15, rx: 3, ry: 2.2, class: 'glanz' }), svg('path', { d: 'M -8 12 Q -6 6 -3 2', class: 'glanz strich' }));
   group.append(svg('circle', { r: 24, class: 'halo' }), body);
   return group;
 }
@@ -89,7 +90,7 @@ export default function mount(root, api) {
   const place = (node, seat, pos, index) => {
     const point = pos === HOME ? HOMES[seat][index] : pos >= TRACK_LENGTH ? GOALS[seat][pos - TRACK_LENGTH] : TRACK[fieldOf(seat, pos)];
     const [x, y] = xy(point);
-    node.style.transform = `translate(${x}px, ${y - 4}px)`;
+    node.style.transform = `translate(${x}px, ${y}px)`;
   };
 
   /** Läuft Feld für Feld; der Endstand steht fest, auch wenn der Tab im Hintergrund ist. */

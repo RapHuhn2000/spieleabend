@@ -157,7 +157,9 @@ button.pcard:disabled { opacity: .5; cursor: default; }
 .maedn .startmark { font-size: 20px; font-weight: 900; text-anchor: middle; fill: #fff; }
 .maedn .piece { transition: transform .16s linear; }
 .maedn .piece.kicked { transition: transform .8s cubic-bezier(.5, -0.6, .3, 1.5); }
-.maedn .kegel { stroke: #15101f; stroke-width: 2; }
+.maedn .kegel { stroke: #15101f; stroke-width: 2.5; stroke-linejoin: round; filter: drop-shadow(0 3px 2px #0009); }
+.maedn .glanz { fill: #ffffffaa; stroke: none; }
+.maedn .glanz.strich { fill: none; stroke: #ffffff77; stroke-width: 2.5; stroke-linecap: round; }
 .maedn .halo { fill: transparent; pointer-events: none; }
 .maedn .piece.movable { cursor: pointer; }
 .maedn .piece.movable .halo { fill: #ffffff33; stroke: #fff; stroke-width: 4; stroke-dasharray: 8 6; pointer-events: all; animation: spin 2s linear infinite; }
@@ -757,3 +759,6 @@ body.local .chat, body.local #code, body.local #copy, body.local .qr { display: 
 .tiles.chess .chessman[src*="schach-n"] { top: -12.5%; }
 .tiles.chess .chessman[src*="schach-r"] { top: -16.5%; }
 .tiles.chess .chessman[src*="schach-p"] { top: -21%; }
+
+/* Alle Spielbretter liegen gerade, damit Figuren mittig auf ihren Feldern stehen */
+.tiles.chess, .tiles.check, .tiles.four, .tiles.ladder, .tiles.water, .board, .maedn { transform: none; }

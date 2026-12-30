@@ -22,7 +22,7 @@ export default {
   },
   maedn: {
     ziel: "Alle vier eigenen Figuren ins Ziel bringen.",
-    vorbereitung: "Eine Figur steht auf dem Startfeld, drei warten im Haus.",
+    vorbereitung: "Alle vier Figuren warten im Haus (wahlweise steht eine schon am Start).",
     ablauf: "Reihum würfeln und eine Figur um die Augenzahl ziehen.",
     zuege: "Mit einer 6 muss eine neue Figur heraus, solange welche im Haus sind; danach noch einmal würfeln. Das Startfeld muss frei gemacht werden, sobald es geht.",
     sonder: "Ohne bewegliche Figur auf der Bahn hast du 3 Würfe. Überspringen ist erlaubt, zwei eigene nie auf einem Feld. Fremde Figuren werden beim Landen geschlagen. Schlagzwang ist einstellbar.",

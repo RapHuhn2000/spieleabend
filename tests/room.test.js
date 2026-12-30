@@ -151,8 +151,8 @@ test('Einstellungen und abgelaufene Zugzeit', () => {
 test('Mensch ärgere dich nicht: Zugregeln', () => {
   const game = getGame('maedn');
   const six = () => 0.99;
-  let s = game.create(['a', 'b'], rnd);
-  assert.equal(s.pieces.a[0], 0, 'eine Figur steht schon auf dem Start');
+  let s = game.create(['a', 'b'], rnd, { start: 'eins' });
+  assert.equal(s.pieces.a[0], 0, 'Option: eine Figur steht schon auf dem Start');
   s.pieces.a[0] = -1;
   s.pieces.b[0] = -1;
   for (let i = 0; i < 2; i++) s = game.action(s, 'a', { type: 'roll' }, () => 0);

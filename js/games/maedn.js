@@ -11,6 +11,7 @@ export default {
   min: 2,
   max: 4,
   options: [
+    { key: 'start', label: 'Start', choices: [['haus', 'alle im Haus'], ['eins', 'eine Figur am Start']], default: 'haus' },
     { key: 'mustCapture', label: 'Schlagzwang', choices: [[false, 'aus'], [true, 'Pflicht']], default: false },
   ],
   create, action, auto, view, turnOf, removePlayer, mount,

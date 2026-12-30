@@ -69,8 +69,8 @@ export function create(ids, rnd, options = {}) {
   return {
     order: [...ids],
     seats: Object.fromEntries(ids.map((id, i) => [id, seats[i]])),
-    // Nach der Spielregel steht eine Figur schon auf dem Startfeld
-    pieces: Object.fromEntries(ids.map((id) => [id, [0, HOME, HOME, HOME]])),
+    // Alle beginnen im Haus und brauchen eine 6; wahlweise steht eine Figur schon am Start
+    pieces: Object.fromEntries(ids.map((id) => [id, [options.start === 'eins' ? 0 : HOME, HOME, HOME, HOME]])),
     turn: 0,
     phase: 'roll',
     die: null,
