@@ -23,9 +23,10 @@
 - Zwei Tabs über PeerJS (lokaler Server): Beitritt, Bereit, Züge beider Seiten, Neuladen Gast und Gastgeber; Knöpfe zum Fortsetzen erscheinen nach geschlossenem Tab.
 - Alle 35 Spiele bei 360 px mit höchster Personenzahl: laden ohne Fehler, kein seitliches Scrollen.
 - Statistik nach einer Runde am gemeinsamen Gerät.
+- Fernseher-Modus bei 1400 px: Raum eröffnen, Bots, Start (Kniffel).
 
 ## Offen
-- Nicht geprüft: Fortsetzen nach geschlossenem Tab bis zum Ende (Browser-Tabs gingen während der Prüfung verloren), alle Spiele bei 768/1400 px nach den letzten Änderungen, Fernseher-Modus, Ton hörbar, echte Handys, Fire TV.
+- Nicht geprüft: Fortsetzen nach geschlossenem Tab bis zum Ende (Browser-Tabs gingen während der Prüfung verloren), alle Spiele bei 768/1400 px nach den letzten Änderungen, Ton hörbar, echte Handys, Fire TV.
 - Regeln der übrigen Spiele nicht erneut Zeile für Zeile gegen Quellen geprüft.
 - Skat ohne Schneider-/Schwarz-Ansage und Ouvert; Doppelkopf ohne Pflichtsolo und Wahlsoli; Rommé ohne eigene Auswahl der Auslage und ohne Jokertausch.
 - Seitenübergänge und spieleigene Animationen wurden in diesem Durchgang nicht erweitert.
