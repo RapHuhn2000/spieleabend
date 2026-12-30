@@ -85,7 +85,44 @@ export const strassenView = standard(() => {
       return [{ transform: `translate(${(px + x) / 2}px, ${(py + y) / 2 - 18}px) translate(-50%, -50%) scale(1.7)` }, at(0, 1.3)];
     });
     const done = () => { ghost.remove(); token.style.visibility = ''; cells[to].classList.add('landed'); };
-    ghost.animate(frames, { duration: Math.min(2200, 190 * (path.length - 1) + 200), easing: 'linear', fill: 'forwards' }).finished.then(done, done);
+    const duration = Math.min(2200, 190 * (path.length - 1) + 200);
+    ghost.animate(frames, { duration, easing: 'linear', fill: 'forwards' }).finished.then(done, done);
+    return duration;
+  };
+
+  /** Große Anzeige und fliegende Scheine. Liegt über der Seite, damit der nächste Zug sie nicht abschneidet. */
+  const pay = (node, { from, to, amount }, n) => {
+    const { player, me } = ctx;
+    if (!globalThis.document?.body || !node.animate) return;
+    const who = (id, other) => {
+      const box = el('span', 'sk-who');
+      if (id) box.append(badge(player(id)), el('small', '', player(id)?.name ?? 'Weg'));
+      else box.append(el('span', 'sk-bank', '🏦'), el('small', '', other));
+      return box;
+    };
+    const note = el('div', `sk-pay ${to === me ? 'plus' : from === me ? 'minus' : ''}`);
+    note.append(who(from, 'Bank'), el('b', '', `${amount} €`), el('span', 'sk-arrow', '➜'), who(to, 'Bank'));
+    note.style.top = `${22 + n * 14}vh`;
+    document.body.append(note);
+    setTimeout(() => note.remove(), 2600);
+    // Scheine von Figur zu Figur, die Bank sitzt in der Brettmitte
+    const spot = (id) => {
+      const at = (id && node.querySelector(`.sk-token[data-k="${id}"]`)) || node.querySelector('.sk-middle') || node;
+      const box = at.getBoundingClientRect();
+      return [box.left + box.width / 2, box.top + box.height / 2];
+    };
+    const [x, y] = spot(from);
+    const [tx, ty] = spot(to);
+    for (let k = 0; k < Math.min(9, 3 + Math.floor(amount / 40)); k++) {
+      const bill = el('i', 'sk-bill', '💶');
+      document.body.append(bill);
+      const side = (k % 2 ? 1 : -1) * (20 + k * 9);
+      bill.animate([
+        { transform: `translate(${x}px, ${y}px) translate(-50%, -50%) scale(.5) rotate(0deg)`, opacity: 0 },
+        { transform: `translate(${(x + tx) / 2 + side}px, ${(y + ty) / 2 - 70}px) translate(-50%, -50%) scale(1.5) rotate(${side}deg)`, opacity: 1 },
+        { transform: `translate(${tx}px, ${ty}px) translate(-50%, -50%) scale(.8) rotate(0deg)`, opacity: .9 },
+      ], { duration: 900, delay: k * 90, easing: 'ease-in-out', fill: 'both' }).finished.then(() => bill.remove(), () => bill.remove());
+    }
   };
 
   const animate = (node) => {
@@ -94,22 +131,24 @@ export const strassenView = standard(() => {
     const before = last;
     last = now;
     if (!before || calm()) return;
-    for (const id of state.order) if (before.pos[id] !== undefined && before.pos[id] !== now.pos[id]) hop(node, id, before.pos[id], now.pos[id]);
+    let wait = 0;
+    for (const id of state.order) if (before.pos[id] !== undefined && before.pos[id] !== now.pos[id]) wait = Math.max(wait, hop(node, id, before.pos[id], now.pos[id]) ?? 0);
     const cells = node.querySelectorAll('.sk-field');
     BOARD.forEach((f, i) => {
       if (before.owner[i] !== now.owner[i] && now.owner[i]) cells[i]?.classList.add('bought');
       if ((now.houses[i] ?? 0) > (before.houses[i] ?? 0)) cells[i]?.classList.add('built');
     });
-    // Geld fliegt sichtbar auf: grün hinein, rot hinaus
-    const flow = state.order.filter((id) => before.money[id] !== undefined && before.money[id] !== now.money[id]);
-    flow.forEach((id, n) => {
-      const diff = now.money[id] - before.money[id];
-      const note = el('div', `sk-money ${diff > 0 ? 'plus' : 'minus'}`);
-      note.append(badge(player(id)), el('b', '', `${diff > 0 ? '+' : '−'}${Math.abs(diff)} €`));
-      note.style.top = `${38 + n * 11}%`;
-      node.append(note);
-      setTimeout(() => note.remove(), 2400);
-    });
+    // Wer hat wem wie viel gezahlt? Gleich große Beträge gehören zusammen
+    const changes = state.order.filter((id) => before.money[id] !== undefined && before.money[id] !== now.money[id])
+      .map((id) => ({ id, diff: now.money[id] - before.money[id] }));
+    const gains = changes.filter((c) => c.diff > 0);
+    const deals = [];
+    for (const lose of changes.filter((c) => c.diff < 0)) {
+      const k = gains.findIndex((g) => g.diff === -lose.diff);
+      deals.push({ from: lose.id, to: k < 0 ? null : gains.splice(k, 1)[0].id, amount: -lose.diff });
+    }
+    for (const gain of gains) deals.push({ from: null, to: gain.id, amount: gain.diff });
+    if (deals.length) setTimeout(() => deals.forEach((deal, n) => pay(node, deal, n)), wait);
   };
 
   // Besitzkarte eines Feldes mit Mieten

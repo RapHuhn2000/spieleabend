@@ -907,10 +907,6 @@ body.screen .game:focus-visible { transform: scale(1.05); }
 .sk-card .sk-head { border-radius: .8cqw; padding: .5cqw; color: #fff; background: #334155; text-shadow: 0 1px 2px #000; }
 .sk-card li.now { font-weight: 800; background: #ffe9a8; }
 .sk-card small { display: block; }
-.sk-money { position: absolute; left: 50%; z-index: 8; display: flex; align-items: center; gap: .6cqw; padding: .6cqw 1.6cqw; border-radius: 99px; font-size: 3.4cqw; background: #000d; pointer-events: none; animation: sk-rise 2.4s ease-out forwards; }
-.sk-money .ava { font-size: 3cqw; margin: 0; }
-.sk-money.plus { color: #5df08a; }
-.sk-money.minus { color: #ff6b6b; }
 .sk-actions { flex-wrap: wrap; justify-content: center; gap: .5rem; }
 .sk-estate { width: min(100%, 46rem); margin: .6rem auto 0; text-align: left; }
 .sk-estate summary { cursor: pointer; font-weight: 700; text-align: center; }
@@ -939,7 +935,6 @@ body.screen .sk-board { width: min(100%, 40rem); }
 @keyframes sk-pop { 40% { transform: scale(1.2); filter: brightness(1.3); } }
 @keyframes sk-bob { 50% { translate: 0 -.6cqw; } }
 @keyframes sk-flip { from { transform: perspective(600px) rotateY(90deg); opacity: 0; } }
-@keyframes sk-rise { 0% { opacity: 0; transform: translate(-50%, 2cqw) scale(.6); } 15% { opacity: 1; transform: translate(-50%, 0) scale(1.15); } 80% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -8cqw); } }
 @media (prefers-reduced-motion: reduce) { .sk-field.here, .sk-emblem, .sk-tokens .ava.active { animation: none; } }
 .sk-actions, .sk-actions .btn { color: #fff; }
 .sk-name { align-self: stretch; overflow: hidden; overflow-wrap: normal; hyphens: manual; }
@@ -970,3 +965,17 @@ body.screen .sk-board { width: min(100%, 40rem); }
 .sk-card .sk-close { margin-top: .8cqw; opacity: .8; }
 .sk-middle.detail .sk-emblem, .sk-middle.detail .sk-theme { display: none; }
 .sk-middle.detail .sk-title { font-size: 2.6cqw; }
+/* Bezahlen: Anzeige und fliegende Scheine */
+.sk-pay { position: fixed; left: 50%; z-index: 60; display: flex; align-items: center; gap: .9rem; padding: .8rem 1.4rem; border-radius: 1.2rem; background: #111827f2; border: 3px solid #ffc53d; color: #fff; box-shadow: 0 1rem 2.5rem #000b; pointer-events: none; animation: sk-pay 2.6s ease-out forwards; }
+.sk-pay.plus { border-color: #34d36b; }
+.sk-pay.minus { border-color: #ff5a5a; animation: sk-pay 2.6s ease-out forwards, sk-shake .5s ease-in-out .3s; }
+.sk-pay b { font-size: 2.2rem; font-weight: 900; color: #ffd45c; white-space: nowrap; }
+.sk-pay.plus b { color: #5df08a; }
+.sk-pay.minus b { color: #ff7575; }
+.sk-pay .ava, .sk-bank { font-size: 1.8rem; margin: 0; line-height: 1.2; }
+.sk-who { display: flex; flex-direction: column; align-items: center; gap: .15rem; min-width: 3.5rem; }
+.sk-arrow { font-size: 1.8rem; animation: sk-nudge .6s ease-in-out infinite; }
+.sk-bill { position: fixed; left: 0; top: 0; z-index: 61; font-style: normal; font-size: 2rem; pointer-events: none; filter: drop-shadow(0 4px 6px #000a); }
+@keyframes sk-pay { 0% { opacity: 0; transform: translate(-50%, 1rem) scale(.5); } 12% { opacity: 1; transform: translate(-50%, 0) scale(1.1); } 20%, 82% { opacity: 1; transform: translate(-50%, 0) scale(1); } 100% { opacity: 0; transform: translate(-50%, -2rem) scale(.9); } }
+@keyframes sk-shake { 25% { margin-left: -12px; } 75% { margin-left: 12px; } }
+@keyframes sk-nudge { 50% { translate: 6px 0; } }
