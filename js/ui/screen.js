@@ -65,7 +65,10 @@ function move(event) {
     // Was in derselben Zeile oder Spalte liegt, geht vor
     const from = active.getBoundingClientRect();
     const to = node.getBoundingClientRect();
-    const inline = way[0] ? to.top < from.bottom && to.bottom > from.top : to.left < from.right && to.right > from.left;
+    // Im rechten Feld zählt beim Hoch und Runter jede Zeile, auch wenn sie versetzt steht
+    const launch = active.closest('#launch');
+    const inline = way[0] ? to.top < from.bottom && to.bottom > from.top
+      : (launch && launch.contains(node)) || (to.left < from.right && to.right > from.left);
     // Hoch und runter verlässt das rechte Feld nicht zur Spieleliste
     if (way[1] && !inline && active.closest('#launch') && !node.closest('#launch, header')) continue;
     const value = ahead + aside * 2 + (inline ? 0 : 2000);
