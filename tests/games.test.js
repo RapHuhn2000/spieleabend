@@ -211,3 +211,67 @@ test('Regeltreue: Ruf-Sau, Null Hand, Poker-All-in, Hexe', () => {
   assert.equal(healed.phase, 'witch');
   assert.ok(wolf.action(healed, witch, { type: 'poison', target: y }, Math.random).dead.includes(y));
 });
+
+test('Schocken: Original spielt zwei Hälften und Finale', () => {
+  const g = getGame('schocken');
+  const seen = new Set();
+  for (let i = 0; i < 40; i++) {
+    let s = g.create(['p1', 'p2', 'p3'], rnd, {});
+    for (let step = 0; step < 3000 && !s.over; step++) {
+      seen.add(s.half);
+      const id = s.order[s.turn];
+      s = g.action(s, id, g.auto(s), rnd);
+    }
+    assert.ok(s.over);
+    assert.equal(s.winners.length, 2);
+  }
+  assert.ok(seen.has(2) && seen.has(3));
+});
+
+test('Skat: Mittelhand sagt, Vorhand hört, Hinterhand sagt weiter', () => {
+  const g = getGame('skat');
+  let s = g.create(['p1', 'p2', 'p3'], rnd, {});
+  const who = () => s.order[s.turn];
+  assert.equal(who(), 'p2');
+  s = g.action(s, 'p2', { type: 'bid' }, rnd);
+  assert.equal(who(), 'p1');
+  s = g.action(s, 'p1', { type: 'bid' }, rnd);
+  assert.equal(s.bid, 18);
+  s = g.action(s, 'p2', { type: 'pass' }, rnd);
+  assert.equal(who(), 'p3');
+  s = g.action(s, 'p3', { type: 'pass' }, rnd);
+  assert.equal(s.declarer, 'p1');
+  assert.equal(s.phase, 'skat');
+});
+
+test('Skat: passen beide, darf Vorhand mit 18 spielen', () => {
+  const g = getGame('skat');
+  let s = g.create(['p1', 'p2', 'p3'], rnd, {});
+  s = g.action(s, 'p2', { type: 'pass' }, rnd);
+  s = g.action(s, 'p3', { type: 'pass' }, rnd);
+  assert.equal(s.order[s.turn], 'p1');
+  s = g.action(s, 'p1', { type: 'bid' }, rnd);
+  assert.equal(s.bid, 18);
+  assert.equal(s.declarer, 'p1');
+});
+
+test('Doppelkopf: Hochzeit, Ansagen und Punkte bleiben ausgeglichen', () => {
+  const g = getGame('doppelkopf');
+  let weddings = 0;
+  let announced = 0;
+  for (let i = 0; i < 200; i++) {
+    let s = g.create(['p1', 'p2', 'p3', 'p4'], rnd, { rounds: 3 });
+    for (let step = 0; step < 400 && !s.over; step++) {
+      if (s.wedding) weddings++;
+      const id = s.order[s.turn];
+      if (g.view(s, id).announce && rnd() < 0.2) {
+        s = g.action(s, id, { type: 'announce' }, rnd);
+        announced++;
+      }
+      s = g.action(s, id, g.auto(s), rnd);
+      assert.equal(Object.values(s.score).reduce((a, b) => a + b, 0), 0);
+    }
+    assert.ok(s.over);
+  }
+  assert.ok(weddings > 0 && announced > 0);
+});

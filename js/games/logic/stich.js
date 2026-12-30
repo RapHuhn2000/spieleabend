@@ -136,7 +136,7 @@ function nextRound(s, msg, rnd, deal) {
 }
 
 function setup(ids, settings, rnd, deal) {
-  const s = { ...base(ids), round: 1, rounds: settings.rounds ?? 6, dealer: ids.length - 1, score: zero(ids), redeals: 0 };
+  const s = { ...base(ids), round: 1, rounds: settings.rounds ?? 6, dealer: ids.length - 1, score: zero(ids), redeals: 0, mode: settings.rules ?? 'original' };
   deal(s, rnd);
   count(s);
   return s;
@@ -173,6 +173,12 @@ export const skat = (() => {
     s.hidden = dealHands(s, cardsOf(PLAIN), 10, rnd);
     Object.assign(s, { phase: 'bid', bid: 0, passed: [], declarer: null, contract: null, trick: [], lastTrick: null, points: zero(s.order), tricks: zero(s.order), handGame: true, full: null });
     s.turn = (s.dealer + 1) % s.order.length;
+    if (s.mode === 'original') {
+      // Mittelhand sagt, Vorhand hört; danach sagt Hinterhand
+      const [vor, mittel, hinter] = [1, 2, 3].map((n) => s.order[(s.dealer + n) % 3]);
+      s.auction = { hearer: vor, sayer: mittel, rear: hinter, role: 'say', stage: 1 };
+      s.turn = s.order.indexOf(mittel);
+    }
   }
 
   const nextBid = (s) => SKAT_VALUES.find((v) => v > s.bid);
@@ -214,6 +220,54 @@ export const skat = (() => {
     nextRound(s, `{${d}} ${won ? 'gewinnt' : 'verliert'} (${text}): ${won ? '+' : '−'}${won ? value : 2 * value}.`, rnd, deal);
   }
 
+  function redeal(s, rnd) {
+    s.redeals += 1;
+    if (s.redeals >= 3) { s.redeals = 0; nextRound(s, 'Alle passen – Runde verfällt.', rnd, deal); return; }
+    s.dealer = (s.dealer + 1) % 3;
+    deal(s, rnd);
+    s.msg = 'Alle passen – neu gegeben.';
+  }
+
+  function toSkat(s, id) {
+    s.declarer = id;
+    s.phase = 'skat';
+    s.turn = s.order.indexOf(id);
+    s.msg = `{${id}} spielt (gereizt bis ${s.bid}).`;
+  }
+
+  /** Reizen nach den Skatregeln: eine Person nennt Werte, die andere sagt ja oder passt. */
+  function auction(s, id, move, rnd) {
+    const a = s.auction;
+    if (move?.type === 'bid') {
+      if (a.role === 'forehand') { s.bid = 18; toSkat(s, id); return; }
+      if (a.role === 'say') {
+        if (!nextBid(s)) fail('Höher geht es nicht.');
+        s.bid = nextBid(s);
+        a.role = 'hear';
+        s.msg = `{${id}} sagt ${s.bid}.`;
+        s.turn = s.order.indexOf(a.hearer);
+      } else {
+        a.role = 'say';
+        s.msg = `{${id}} hält ${s.bid}.`;
+        s.turn = s.order.indexOf(a.sayer);
+      }
+      return;
+    }
+    if (move?.type !== 'pass') fail('Unbekannter Zug.');
+    s.passed.push(id);
+    s.msg = `{${id}} passt.`;
+    if (a.role === 'forehand') { redeal(s, rnd); return; }
+    const winner = a.role === 'say' ? a.hearer : a.sayer;
+    if (a.stage === 1) {
+      Object.assign(a, { stage: 2, hearer: winner, sayer: a.rear, role: 'say' });
+      s.turn = s.order.indexOf(a.sayer);
+    } else if (s.bid > 0) toSkat(s, winner);
+    else {
+      a.role = 'forehand';
+      s.turn = s.order.indexOf(winner);
+    }
+  }
+
   return {
     nextBid,
     create: (ids, rnd, settings = {}) => setup(ids, settings, rnd, deal),
@@ -221,7 +275,8 @@ export const skat = (() => {
       must(state, id);
       const s = copy(state);
       s.msg = '';
-      if (s.phase === 'bid') {
+      if (s.phase === 'bid' && s.auction && s.mode === 'original') auction(s, id, move, rnd);
+      else if (s.phase === 'bid') {
         if (move?.type === 'bid' && nextBid(s)) {
           s.bid = nextBid(s);
           s.declarer = id;
@@ -279,7 +334,9 @@ export const skat = (() => {
         const limit = strength >= 10 ? 48 : strength >= 9 ? 33 : strength >= 8 ? 24 : strength >= 7 ? 20 : 0;
         // Wer reizt, soll nicht alle drei Runden verfallen lassen
         const forced = state.redeals >= 2 && !state.declarer;
-        return { type: skat.nextBid(state) <= limit || (forced && state.bid === 0) ? 'bid' : 'pass' };
+        const role = state.auction?.role;
+        const value = role === 'hear' ? state.bid : role === 'forehand' ? 18 : skat.nextBid(state);
+        return { type: value <= limit || (forced && state.bid === 0) ? 'bid' : 'pass' };
       }
       if (state.phase === 'skat') {
         const suit = [0, 1, 2, 3].map((s) => hand.filter((c) => c.s === s && c.r !== 'J').length);
@@ -313,11 +370,112 @@ export const doppelkopf = (() => {
     dealHands(s, cardsOf(['9', '10', 'J', 'Q', 'K', 'A'], 2), 12, rnd);
     Object.assign(s, { phase: 'play', contract: { kind: 'doko' }, trick: [], lastTrick: null, points: zero(s.order), tricks: zero(s.order), shown: [] });
     s.hidden = { re: s.order.filter((id) => s.hands[id].some((c) => c.s === 0 && c.r === 'Q')) };
+    Object.assign(s, { wedding: null, said: { re: 0, kontra: 0 }, specials: [], played: 0, clarified: 0 });
+    // Beide Kreuz-Damen auf einer Hand: Hochzeit, der Partner wird noch gesucht
+    if (s.mode === 'original' && s.hidden.re.length === 1) s.wedding = s.hidden.re[0];
     s.turn = (s.dealer + 1) % 4;
+  }
+
+  const LEVELS = ['', 'ansage', 'keine 90', 'keine 60', 'keine 30', 'schwarz'];
+  const teamOf = (s, id) => (s.hidden.re.includes(id) ? 're' : 'kontra');
+
+  /** Nächste Ansage, die diese Person jetzt machen darf, sonst null. */
+  function announcement(s, id) {
+    if (s.mode !== 'original' || s.phase !== 'play') return null;
+    if (s.wedding && !s.clarified) return null;
+    const team = teamOf(s, id);
+    const level = s.said[team] + 1;
+    if (level >= LEVELS.length) return null;
+    // Erste Ansage bis 11 Karten, jede weitere eine Karte später; Antwort auf eine Ansage eine Karte länger
+    const answer = level === 1 && s.said[team === 're' ? 'kontra' : 're'] > 0 ? 1 : 0;
+    const need = 12 - level - answer - Math.max(0, s.clarified - 1);
+    if (s.hands[id].length < need) return null;
+    return { team, level, label: level === 1 ? (team === 're' ? 'Re' : 'Kontra') : LEVELS[level] };
+  }
+
+  /** Sonderpunkte und Partnersuche nach einem vollen Stich. */
+  function trickDone(s) {
+    const winner = s.order[s.turn];
+    s.played += 1;
+    const eyes = s.trick.reduce((n, p) => n + augen(p.card), 0);
+    if (eyes >= 40) s.specials.push({ to: winner, kind: 'Doppelkopf' });
+    for (const play of s.trick) {
+      if (play.card.s === 3 && play.card.r === 'A') s.specials.push({ to: winner, from: play.id, kind: 'Fuchs gefangen' });
+    }
+    if (s.played === 12) {
+      for (const play of s.trick) {
+        if (play.card.s !== 0 || play.card.r !== 'J') continue;
+        if (play.id === winner) s.specials.push({ to: winner, kind: 'Karlchen' });
+        else s.specials.push({ to: winner, from: play.id, kind: 'Karlchen gefangen' });
+      }
+    }
+    if (s.wedding && !s.clarified) {
+      if (winner !== s.wedding) {
+        s.hidden.re = [s.wedding, winner];
+        s.clarified = s.played;
+        s.msg = `Hochzeit geklärt: {${winner}} spielt mit {${s.wedding}}.`;
+      } else if (s.played === 3) {
+        s.clarified = 3;
+        s.msg = `{${s.wedding}} spielt allein weiter.`;
+      }
+    }
+  }
+
+  /** Abrechnung nach den Turnierregeln: Grundwert, Ansagen, Augengrenzen, Sonderpunkte. */
+  function settle(s) {
+    const re = s.hidden.re;
+    const eyes = { re: re.reduce((n, id) => n + s.points[id], 0) };
+    eyes.kontra = 240 - eyes.re;
+    const tricks = { re: re.reduce((n, id) => n + s.tricks[id], 0) };
+    tricks.kontra = 12 - tricks.re;
+    const other = (team) => (team === 're' ? 'kontra' : 're');
+    // Mit einer Absage muss die Gegenseite unter der Grenze bleiben
+    const reached = (team, level) => {
+      if (level < 2) return true;
+      if (level === 5) return tricks[other(team)] === 0;
+      return eyes[other(team)] < [90, 60, 30][level - 2];
+    };
+    const reTarget = !s.said.re && s.said.kontra ? 120 : 121;
+    let winner = eyes.re >= reTarget ? 're' : 'kontra';
+    if (s.said.re >= 2 || s.said.kontra >= 2) {
+      if (s.said.re >= 2 && reached('re', s.said.re)) winner = 're';
+      else if (s.said.kontra >= 2 && reached('kontra', s.said.kontra)) winner = 'kontra';
+      else if (s.said.re >= 2 && s.said.kontra >= 2) winner = null;
+      else winner = s.said.re >= 2 ? 'kontra' : 're';
+    }
+    const solo = re.length === 1;
+    let value = 0; // aus Sicht von Re
+    if (winner) {
+      const sign = winner === 're' ? 1 : -1;
+      const loser = other(winner);
+      let points = 1;
+      if (winner === 'kontra' && !solo) points += 1; // gegen die Alten
+      points += (s.said.re ? 2 : 0) + (s.said.kontra ? 2 : 0);
+      points += [90, 60, 30].filter((limit) => eyes[loser] < limit).length + (tricks[loser] === 0 ? 1 : 0);
+      points += Math.max(0, s.said.re - 1) + Math.max(0, s.said.kontra - 1);
+      value = sign * points;
+    }
+    const extra = [];
+    if (!solo) {
+      for (const special of s.specials) {
+        if (special.from && teamOf(s, special.from) === teamOf(s, special.to)) continue;
+        value += teamOf(s, special.to) === 're' ? 1 : -1;
+        extra.push(special.kind);
+      }
+    }
+    return { winner, value, solo, eyes, extra };
   }
 
   function finish(s, rnd) {
     const re = s.hidden.re;
+    if (s.mode === 'original') {
+      const result = settle(s);
+      for (const id of s.order) s.score[id] += (re.includes(id) ? result.value * (result.solo ? 3 : 1) : -result.value);
+      const who = result.winner ? `${result.winner === 're' ? 'Re' : 'Kontra'} gewinnt` : 'Niemand erfüllt die Absage';
+      const extra = result.extra.length ? `, Sonderpunkte: ${result.extra.join(', ')}` : '';
+      nextRound(s, `${who} (${result.eyes.re} Augen für Re: ${re.map((id) => `{${id}}`).join(' & ')}${extra}). Wert ${Math.abs(result.value)}.`, rnd, deal);
+      return;
+    }
     const eyes = re.reduce((n, id) => n + s.points[id], 0);
     const reWins = eyes >= 121;
     const loserEyes = reWins ? 240 - eyes : eyes;
@@ -336,16 +494,30 @@ export const doppelkopf = (() => {
     action(state, id, move, rnd) {
       must(state, id);
       const s = copy(state);
+      if (move?.type === 'announce') {
+        const next = announcement(s, id);
+        if (!next) fail('Dafür ist es zu spät.');
+        s.said[next.team] = next.level;
+        s.msg = `{${id}} sagt ${next.label} an.`;
+        return s;
+      }
       lead(s);
       const card = s.hands[id][move?.i];
       const done = playCard(s, id, move?.i);
       if (card.s === 0 && card.r === 'Q' && !s.shown.includes(id)) s.shown.push(id);
+      if (s.trick.length === s.order.length) trickDone(s);
       if (done) finish(s, rnd);
       if (!s.over) count(s);
       return s;
     },
     auto: (state) => ({ i: cheapest(state, turnOf(state)) }),
-    view: (state, id) => publicView(state, id, { team: state.hidden.re.includes(id) ? 'Re' : 'Kontra' }),
+    view(state, id) {
+      const { specials, ...rest } = state;
+      return publicView(rest, id, {
+        team: state.hidden.re.includes(id) ? 'Re' : 'Kontra',
+        announce: state.order[state.turn] === id && state.hands[id] ? announcement(state, id)?.label ?? null : null,
+      });
+    },
     removePlayer: skat.removePlayer,
   };
 })();

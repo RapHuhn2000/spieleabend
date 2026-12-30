@@ -10,5 +10,6 @@ export default {
   tagline: 'Würfeln, festhalten, punkten',
   min: 2,
   max: 8,
+  options: [{ key: 'rules', label: 'Regeln', choices: [['original', 'Original'], ['party', 'Party: Kniffel-Bonus']], default: 'original' }],
   create, action, auto, view, turnOf, removePlayer, mount,
 };

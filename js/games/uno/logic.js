@@ -24,16 +24,27 @@ export const fits = (card, top, color) => card.c === null || card.c === color ||
 /** +4 darf nur legen, wer die aktuelle Farbe nicht auf der Hand hat. */
 export const playable = (card, hand, top, color) => fits(card, top, color) && !(card.v === '+4' && hand.some((other) => other.c === color));
 
-export function create(ids, rnd, options = {}) {
+/** Punktwert einer Restkarte nach der offiziellen Zählweise. */
+export const cardPoints = (card) => (card.c === null ? 50 : card.v.length === 1 ? Number(card.v) : 20);
+
+function deal(ids, rnd, size) {
   const draw = shuffle(deck(), rnd);
-  const hands = Object.fromEntries(ids.map((id) => [id, draw.splice(0, options.hand ?? 7)]));
+  const hands = Object.fromEntries(ids.map((id) => [id, draw.splice(0, size)]));
   // Die erste offene Karte ist immer eine Zahl
   const start = draw.splice(draw.findIndex((card) => card.c !== null && card.v.length === 1), 1)[0];
+  return { dir: 1, hands, deck: draw, used: [], top: start, color: start.c, drawn: false, said: {}, catchable: null, pending: 0 };
+}
+
+export function create(ids, rnd, options = {}) {
+  const size = options.hand ?? 7;
   return {
-    order: [...ids], turn: 0, dir: 1, hands, deck: draw, used: [], top: start, color: start.c,
-    drawn: false, said: {}, catchable: null, last: null, seq: 0, over: false, winner: null,
+    order: [...ids], turn: 0, ...deal(ids, rnd, size), last: null, seq: 0, over: false, winner: null,
+    size, target: options.target ?? 0, stacking: options.rules === 'party', round: 1, points: Object.fromEntries(ids.map((id) => [id, 0])),
   };
 }
+
+/** Passt die Karte gerade? Bei offenem +2-Stapel geht nur ein weiteres +2. */
+export const allowed = (state, card, hand) => (state.pending ? card.v === '+2' : playable(card, hand, state.top, state.color));
 
 export const turnOf = (state) => (state.over ? null : state.order[state.turn]);
 const step = (s, count = 1) => {
@@ -80,6 +91,13 @@ export function action(state, id, move, rnd) {
   if (move?.type === 'draw') {
     if (s.drawn) throw new RoomError('Du hast schon gezogen.');
     const before = s.hands[id].length;
+    if (s.pending) {
+      give(s, id, s.pending, rnd);
+      s.pending = 0;
+      s.last = { type: 'draw', by: id };
+      step(s);
+      return s;
+    }
     give(s, id, 1, rnd);
     s.last = { type: 'draw', by: id };
     const card = s.hands[id][before];
@@ -101,6 +119,7 @@ export function action(state, id, move, rnd) {
   // Nach dem Ziehen darf nur die gezogene Karte gelegt werden
   if (s.drawn && index !== hand.length - 1) throw new RoomError('Jetzt nur die gezogene Karte.');
   const card = hand[index];
+  if (s.pending && card.v !== '+2') throw new RoomError('Leg ein +2 drauf oder zieh den Stapel.');
   if (!fits(card, s.top, s.color)) throw new RoomError('Die Karte passt nicht.');
   if (!playable(card, hand, s.top, s.color)) throw new RoomError('+4 geht nur, wenn du die Farbe nicht hast.');
   if (card.c === null && ![0, 1, 2, 3].includes(move.color)) throw new RoomError('Wähle eine Farbe.');
@@ -112,9 +131,13 @@ export function action(state, id, move, rnd) {
   s.last = { type: 'play', by: id, card };
 
   if (!hand.length) {
-    s.over = true;
-    s.winner = id;
-    s.show = { n: 1, title: `{${id}} hat keine Karten mehr!`, rows: [{ id, label: 'letzte Karte', win: true, cards: [card] }] };
+    // Eine letzte Ziehkarte wirkt noch, ihre Karten zählen mit
+    if (card.v === '+2' || card.v === '+4') {
+      step(s);
+      give(s, turnOf(s), s.pending + (card.v === '+2' ? 2 : 4), rnd);
+      s.pending = 0;
+    }
+    finishRound(s, id, card, rnd);
     return s;
   }
   if (hand.length === 1 && !s.said[id]) s.catchable = id;
@@ -125,6 +148,9 @@ export function action(state, id, move, rnd) {
     step(s, s.order.length === 2 ? 2 : 1);
   } else if (card.v === 'skip') {
     step(s, 2);
+  } else if (card.v === '+2' && s.stacking) {
+    s.pending += 2;
+    step(s);
   } else if (card.v === '+2' || card.v === '+4') {
     step(s);
     give(s, turnOf(s), card.v === '+2' ? 2 : 4, rnd);
@@ -135,13 +161,29 @@ export function action(state, id, move, rnd) {
   return s;
 }
 
+function finishRound(s, id, card, rnd) {
+  const gain = s.order.reduce((sum, other) => sum + s.hands[other].reduce((n, c) => n + cardPoints(c), 0), 0);
+  s.points[id] += gain;
+  const done = !s.target || s.points[id] >= s.target;
+  const title = s.target ? `{${id}} gewinnt Runde ${s.round} mit ${gain} Punkten` : `{${id}} hat keine Karten mehr!`;
+  s.show = { n: s.round, title, rows: [{ id, label: 'letzte Karte', win: true, cards: [card] }] };
+  if (done) {
+    s.over = true;
+    s.winner = id;
+    return;
+  }
+  s.round += 1;
+  s.turn = (s.round - 1) % s.order.length;
+  Object.assign(s, deal(s.order, rnd, s.size));
+}
+
 /** Zug für Bots und bei abgelaufener Zeit. */
 export function auto(state) {
   const id = turnOf(state);
   const hand = state.hands[id];
   if (hand.length <= 2 && !state.said[id]) return { type: 'uno' };
   const usable = hand.map((card, index) => ({ card, index }))
-    .filter(({ card, index }) => playable(card, hand, state.top, state.color) && (!state.drawn || index === hand.length - 1))
+    .filter(({ card, index }) => allowed(state, card, hand) && (!state.drawn || index === hand.length - 1))
     .sort((a, b) => Number(a.card.c === null) - Number(b.card.c === null));
   if (!usable.length) return { type: state.drawn ? 'pass' : 'draw' };
   const count = (c) => hand.filter((card) => card.c === c).length;
@@ -165,6 +207,7 @@ export function removePlayer(state, id) {
   if (index < 0) return s;
   s.used.push(...s.hands[id]);
   delete s.hands[id];
+  delete s.points[id];
   s.order.splice(index, 1);
   if (index === s.turn) s.drawn = false;
   if (index < s.turn || (index === s.turn && s.dir === -1)) s.turn -= 1;

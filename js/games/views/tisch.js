@@ -105,9 +105,11 @@ export const schockenView = standard(({ table, api }) => {
       const result = state.results[id];
       seat.append(el('b', '', `${player(id)?.avatar ?? ''} ${name(id)}`), tokenStack(state.chips[id]), el('span', 'sum', `${state.chips[id]} Chips`));
       if (result) seat.append(el('span', 'bet', so.rate(result.dice).name));
+      else if (state.losers.includes(id)) seat.append(el('span', 'bet', '✗ Hälfte'));
+      if (state.final && !state.final.includes(id)) seat.classList.add('out');
       return seat;
     })));
-    stage.append(row('pot', tokenStack(state.stock)), el('p', 'caption', `Vorrat: ${state.stock} Chips · Wurf ${state.throws}/${state.max}`));
+    stage.append(row('pot', tokenStack(state.stock)), el('p', 'caption', `${state.mode === 'party' ? '' : state.half === 3 ? 'Finale · ' : `${state.half}. Hälfte · `}Vorrat: ${state.stock} Chips · Wurf ${state.throws}/${state.max}`));
     if (!mine) return;
     button(state.throws ? '🎲 Nochmal' : '🎲 Würfeln', { type: 'roll' }, 'primary big');
     if (so.turnable(state).length) button('🔄 Sechsen zu Eins drehen', { type: 'turn' }, 'primary');

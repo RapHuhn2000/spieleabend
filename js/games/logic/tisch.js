@@ -97,7 +97,7 @@ export const maexchen = (() => {
   };
 })();
 
-/* ---------- Schocken (eine Hälfte) ---------- */
+/* ---------- Schocken ---------- */
 export const schocken = (() => {
   const CHIPS = 13;
   /** Wertung eines Wurfs: Stärke zum Vergleichen, Chips als Strafe, Name. */
@@ -110,9 +110,13 @@ export const schocken = (() => {
     if (d[0] - d[1] === 1 && d[1] - d[2] === 1) return { power: 7000 + d[0], chips: 2, name: `Straße ${[...d].reverse().join('-')}` };
     return { power: d[0] * 100 + d[1] * 10 + d[2], chips: 1, name: d.join('-') };
   }
-  const active = (s) => (id) => !(s.stock === 0 && s.chips[id] === 0);
+  // Im Finale würfeln nur noch die beiden Verlierer der Hälften
+  const active = (s) => (id) => (!s.final || s.final.includes(id)) && !(s.stock === 0 && s.chips[id] === 0);
   const count = (s) => {
-    for (const id of s.order) s.tally[id] = `${s.chips[id]} Chips${s.results[id] ? ` · ${rate(s.results[id].dice).name}` : ''}`;
+    for (const id of s.order) {
+      const lost = s.losers.includes(id) ? ' · Hälfte verloren' : '';
+      s.tally[id] = `${s.chips[id]} Chips${s.results[id] ? ` · ${rate(s.results[id].dice).name}` : ''}${lost}`;
+    }
   };
   const clearTurn = (s) => Object.assign(s, { dice: [null, null, null], held: [false, false, false], fresh: [false, false, false], throws: 0 });
 
@@ -125,28 +129,57 @@ export const schocken = (() => {
   function finishRound(s) {
     const played = Object.keys(s.results);
     const power = (id) => rate(s.results[id].dice).power;
-    // Bei Gleichstand: zuerst Gewürfelt ist besser
-    const sorted = [...played].sort((a, b) => power(b) - power(a) || s.results[a].nr - s.results[b].nr);
+    // Bei Gleichstand: weniger Würfe sind besser, sonst zählt, wer zuerst dran war
+    const sorted = [...played].sort((a, b) => power(b) - power(a) || s.results[a].throws - s.results[b].throws || s.results[a].nr - s.results[b].nr);
     const winner = sorted[0];
     const loser = sorted[sorted.length - 1];
     const prize = rate(s.results[winner].dice);
     const from = s.stock > 0 ? s.stock : s.chips[winner];
-    const moved = winner === loser ? 0 : Math.min(prize.chips, from);
-    if (s.stock > 0) s.stock -= moved;
-    else s.chips[winner] -= moved;
-    s.chips[loser] += moved;
+    let moved = winner === loser ? 0 : Math.min(prize.chips, from);
+    if (prize.chips === CHIPS && winner !== loser) {
+      // Schock aus: der Verlierer bekommt alle Chips und hat die Hälfte verloren
+      moved = CHIPS - s.chips[loser];
+      for (const id of s.order) s.chips[id] = id === loser ? CHIPS : 0;
+      s.stock = 0;
+    } else {
+      if (s.stock > 0) s.stock -= moved;
+      else s.chips[winner] -= moved;
+      s.chips[loser] += moved;
+    }
     s.msg = `${prize.name} von {${winner}}: {${loser}} bekommt ${moved} Chips.`;
     s.round += 1;
     count(s);
     const full = s.order.find((id) => s.chips[id] === CHIPS);
+    let starter = loser;
     if (full || s.round > 40) {
-      const worst = full ?? best(s.order, (id) => s.chips[id])[0];
-      end(s, s.order.filter((id) => id !== worst), `{${worst}} hat ${full ? 'alle' : 'die meisten'} Chips und zahlt die Runde.`);
-      return;
+      const worst = full ?? best(s.order.filter((id) => !s.final || s.final.includes(id)), (id) => s.chips[id])[0];
+      if (s.mode === 'party' || s.half === 3) {
+        const why = s.half === 3 ? 'verliert das Finale' : `hat ${full ? 'alle' : 'die meisten'} Chips`;
+        end(s, s.order.filter((id) => id !== worst), `{${worst}} ${why} und zahlt die Runde.`);
+        return;
+      }
+      s.losers.push(worst);
+      if (s.half === 2 && s.losers[0] === worst) {
+        count(s);
+        end(s, s.order.filter((id) => id !== worst), `Blattschuss: {${worst}} verliert beide Hälften und zahlt die Runde.`);
+        return;
+      }
+      s.msg = `{${worst}} verliert die ${s.half}. Hälfte.`;
+      if (s.half === 2) {
+        s.final = [...s.losers];
+        s.msg += ' Jetzt kommt das Finale!';
+      }
+      s.half += 1;
+      s.round = 1;
+      s.stock = CHIPS;
+      for (const id of s.order) s.chips[id] = 0;
+      starter = worst;
+      s.results = {};
+      count(s);
     }
     s.results = {};
     s.max = 3;
-    s.first = active(s)(loser) ? loser : winner;
+    s.first = active(s)(starter) ? starter : winner;
     s.turn = seat(s, s.first);
     if (!active(s)(s.first)) advance(s, active(s));
     s.first = s.order[s.turn];
@@ -154,7 +187,7 @@ export const schocken = (() => {
   }
 
   function stop(s, id) {
-    s.results[id] = { dice: [...s.dice], nr: Object.keys(s.results).length };
+    s.results[id] = { dice: [...s.dice], throws: s.throws, nr: Object.keys(s.results).length };
     s.lastThrow = { id, dice: [...s.dice], fresh: [...s.fresh], n: (s.lastThrow?.n ?? 0) + 1 };
     if (id === s.first) s.max = s.throws;
     count(s);
@@ -168,8 +201,8 @@ export const schocken = (() => {
 
   return {
     rate, turnable,
-    create(ids) {
-      const s = clearTurn({ ...base(ids), stock: CHIPS, chips: Object.fromEntries(ids.map((id) => [id, 0])), results: {}, max: 3, first: ids[0], round: 1 });
+    create(ids, _rnd, settings = {}) {
+      const s = clearTurn({ ...base(ids), mode: settings.rules ?? 'original', half: 1, losers: [], final: null, stock: CHIPS, chips: Object.fromEntries(ids.map((id) => [id, 0])), results: {}, max: 3, first: ids[0], round: 1 });
       count(s);
       return s;
     },
@@ -211,6 +244,11 @@ export const schocken = (() => {
       delete s.results[id];
       if (s.over) return s;
       if (s.order.length < 2) { end(s, [...s.order], 'Die anderen sind gegangen.'); return s; }
+      s.losers = s.losers.filter((p) => p !== id);
+      if (s.final?.includes(id)) {
+        end(s, [...s.order], 'Eine Person aus dem Finale ist gegangen.');
+        return s;
+      }
       if (s.first === id) s.first = s.order[s.turn];
       if (was) {
         clearTurn(s);

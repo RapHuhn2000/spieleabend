@@ -44,8 +44,18 @@ export const stichView = standard((parts) => {
       } : state.phase === 'play' && mine ? () => send({ i }) : undefined,
     }))));
 
+    if (state.wedding) stage.append(el('p', 'caption', `💍 Hochzeit: ${name(state.wedding)}`));
+    const said = [state.said?.re ? `Re${state.said.re > 1 ? ` (${['', '', 'keine 90', 'keine 60', 'keine 30', 'schwarz'][state.said.re]})` : ''}` : '', state.said?.kontra ? `Kontra${state.said.kontra > 1 ? ` (${['', '', 'keine 90', 'keine 60', 'keine 30', 'schwarz'][state.said.kontra]})` : ''}` : ''].filter(Boolean);
+    if (said.length) stage.append(el('p', 'caption', `Angesagt: ${said.join(' · ')}`));
+
     if (!mine) return;
-    if (state.phase === 'bid' && state.order.length === 3) {
+    if (state.announce) button(`📣 ${state.announce} ansagen`, () => send({ type: 'announce' }), 'gold');
+    if (state.phase === 'bid' && state.order.length === 3 && state.auction) {
+      const { role } = state.auction;
+      const label = role === 'hear' ? `Ja, ${state.bid} halten` : role === 'forehand' ? '18 spielen' : `${sk.nextBid(state)} sagen`;
+      button(label, () => send({ type: 'bid' }), 'primary');
+      button('Passen', () => send({ type: 'pass' }));
+    } else if (state.phase === 'bid' && state.order.length === 3) {
       button(`Reizen: ${sk.nextBid(state)}`, () => send({ type: 'bid' }), 'primary');
       button('Passen', () => send({ type: 'pass' }));
     } else if (state.phase === 'bid') {

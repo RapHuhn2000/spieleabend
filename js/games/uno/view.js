@@ -1,6 +1,6 @@
 // UNO-Oberfläche: Ablagestapel, Nachziehstapel, eigene Hand, Farbwahl.
 import { el } from '../../ui/dom.js';
-import { playable } from './logic.js';
+import { allowed } from './logic.js';
 import { showcase } from '../../ui/showcase.js';
 import { motion } from '../../ui/motion.js';
 
@@ -66,7 +66,7 @@ export default function mount(root, api) {
 
     others.replaceChildren(...state.order.map((id) => {
       const item = el('li', id === turn ? 'active' : '');
-      item.append(el('span', '', `${player(id)?.avatar ?? ''} ${name(id)}`), el('b', '', `${state.sizes[id]} 🂠`));
+      item.append(el('span', '', `${player(id)?.avatar ?? ''} ${name(id)}`), el('b', '', `${state.sizes[id]} 🂠${state.target ? ` · ${state.points[id]} P` : ''}`));
       return item;
     }));
 
@@ -93,7 +93,7 @@ export default function mount(root, api) {
       buttons.push(node);
     };
     if (!state.over) {
-      if (myTurn && !state.drawn) button('Karte ziehen', '', { type: 'draw' });
+      if (myTurn && !state.drawn) button(state.pending ? `${state.pending} Karten ziehen` : 'Karte ziehen', '', { type: 'draw' });
       if (myTurn && state.drawn) button('Behalten', '', { type: 'pass' });
       if (state.hand.length <= 2 && !state.said[me] && (myTurn || state.catchable === me)) button('UNO!', 'primary big', { type: 'uno' });
       if (state.catchable && state.catchable !== me) button(`Erwischt, ${name(state.catchable)}!`, 'gold', { type: 'catch' });
@@ -104,7 +104,7 @@ export default function mount(root, api) {
     hand.replaceChildren(...state.hand.map((card, index) => {
       const node = face(card, 'button');
       node.type = 'button';
-      node.disabled = !myTurn || !playable(card, state.hand, state.top, state.color) || (state.drawn && index !== state.hand.length - 1);
+      node.disabled = !myTurn || !allowed(state, card, state.hand) || (state.drawn && index !== state.hand.length - 1);
       node.onclick = () => {
         if (card.c !== null) return api.send({ type: 'play', index });
         picker.replaceChildren(el('p', '', 'Welche Farbe wünschst du dir?'), ...COLORS.map(([color, label], c) => {

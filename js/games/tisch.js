@@ -24,5 +24,7 @@ export default [
   spiel('schwimmen', 'karten', 'Schwimmen', '🏊', 'Wer kommt auf 31?', 8, ansicht.schwimmenView, [leben]),
   spiel('schwarzerpeter', 'karten', 'Schwarzer Peter', '🐈‍⬛', 'Bloß nicht behalten', 8, ansicht.peterView),
   spiel('maexchen', 'wuerfel', 'Mäxchen', '🤥', 'Würfeln und bluffen', 10, ansicht.maexchenView, [leben]),
-  spiel('schocken', 'wuerfel', 'Schocken', '🍺', 'Kneipenwürfeln', 8, ansicht.schockenView),
+  spiel('schocken', 'wuerfel', 'Schocken', '🍺', 'Kneipenwürfeln', 8, ansicht.schockenView, [
+    { key: 'rules', label: 'Regeln', choices: [['original', 'Zwei Hälften + Finale'], ['party', 'Kurz: eine Hälfte']], default: 'original' },
+  ]),
 ];

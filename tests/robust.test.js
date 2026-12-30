@@ -9,7 +9,7 @@ const ids = (n) => Array.from({ length: n }, (_, i) => `p${i + 1}`);
 const defaults = (game) => Object.fromEntries((game.options ?? []).map((o) => [o.key, o.default]));
 const playable = GAMES.filter((g) => !g.soon);
 
-const TYPES = ['roll', 'hold', 'move', 'play', 'draw', 'pass', 'stop', 'turn', 'claim', 'doubt', 'bid', 'discard', 'add', 'lay', 'call', 'raise', 'fold', 'allin', 'score', 'shoot', 'ready', 'place', 'guess', 'word', 'submit', 'vote', 'pick', 'choose', 'answer', 'hint', 'bomb', 'line', 'wish', 'announce', 'trade', 'knock', 'swap', 'uno', 'catch', 'heal', 'poison', 'done', 'skip'];
+const TYPES = ['roll', 'hold', 'move', 'play', 'draw', 'pass', 'stop', 'turn', 'claim', 'doubt', 'bid', 'discard', 'add', 'lay', 'call', 'raise', 'fold', 'allin', 'score', 'shoot', 'ready', 'place', 'guess', 'word', 'submit', 'vote', 'pick', 'choose', 'answer', 'hint', 'bomb', 'line', 'wish', 'announce', 'trade', 'knock', 'swap', 'uno', 'catch', 'announce', 'heal', 'poison', 'done', 'skip'];
 const VALUES = [undefined, null, -1, 0, 1, 2.5, 999, NaN, '0', 'x', '__proto__', 'constructor', '<img src=x>', 'a'.repeat(5000), [], [0, 0], [-1], {}, true];
 const some = (list) => list[Math.floor(rnd() * list.length)];
 const KEYS = ['i', 'x', 'y', 'from', 'to', 'n', 'value', 'text', 'target', 'card', 'cards', 'cell', 'cells', 'id', 'col', 'group', 'end', 'word', 'letter', 'dir', 'amount', 'color', 'field', 'suit', 'a', 'b'];

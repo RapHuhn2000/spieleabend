@@ -43,8 +43,9 @@ export function totals(sheet) {
 
 const newTurn = () => ({ dice: [1, 2, 3, 4, 5], held: [false, false, false, false, false], rolls: 0 });
 
-export function create(ids) {
+export function create(ids, _rnd, settings = {}) {
   return {
+    bonus: settings.rules === 'party',
     order: [...ids],
     sheets: Object.fromEntries(ids.map((id) => [id, { scores: {}, extra: 0 }])),
     turn: 0,
@@ -84,8 +85,8 @@ export function action(state, id, move, rnd) {
     if (s.rolls === 0 || !KEYS.includes(move.cat) || sheet.scores[move.cat] !== undefined) {
       throw new RoomError('Dieses Feld geht nicht.');
     }
-    // Jeder weitere Kniffel bringt 50 extra, wenn das Kniffelfeld schon 50 hat
-    if (score('kn', s.dice) === 50 && sheet.scores.kn === 50) sheet.extra += 50;
+    // Hausregel: jeder weitere Kniffel bringt 50 extra, wenn das Kniffelfeld schon 50 hat
+    if (s.bonus && score('kn', s.dice) === 50 && sheet.scores.kn === 50) sheet.extra += 50;
     sheet.scores[move.cat] = score(move.cat, s.dice);
     s.last = { by: id, cat: move.cat, points: sheet.scores[move.cat] };
     Object.assign(s, newTurn());
