@@ -1,8 +1,12 @@
 // Straßenkönig: Brett, Würfel, Kaufen, Bauen und Tauschen.
 import { badge } from '../../ui/dom.js';
 import { createDie } from '../../ui/die.js';
+import { calm } from '../../ui/settings.js';
 import { el, standard } from './kit.js';
 import { BOARD, BOARD_NAMES, COLORS, canBuild, canMortgage, canRedeem, canSell, houseCost, nameOf, redeemCost, rentOf, tradeable } from '../logic/strassen.js';
+
+// Jedes Brett hat eigene Farben und ein eigenes Wahrzeichen
+const THEMES = [['classic', '👑'], ['pott', '⚒️'], ['bochum', '⛏️'], ['night', '💋']];
 
 const ICONS = { start: '➡️', luck: '❓', hood: '🏘️', tax: '💶', station: '🚉', works: '💡', visit: '🚔', park: '🅿️', gojail: '👮' };
 
@@ -30,6 +34,60 @@ export const strassenView = standard(({ table }) => {
   let trade = null;
   let estateOpen = false;
   let ctx = null;
+  // Stand beim letzten Zeichnen, damit nur Neues animiert wird
+  let last = null;
+
+  /** Die Figur hüpft Feld für Feld vom alten zum neuen Platz. */
+  const hop = (node, id, from, to) => {
+    const cells = node.querySelectorAll('.sk-field');
+    const token = cells[to]?.querySelector(`.sk-token[data-k="${id}"]`);
+    if (!token || !node.animate) return;
+    const origin = node.getBoundingClientRect();
+    const middle = (k) => { const box = cells[k].getBoundingClientRect(); return [box.left - origin.left + box.width / 2, box.top - origin.top + box.height / 2]; };
+    // Rückwärts nur bei „3 Felder zurück“, Sprünge ins Gefängnis gehen direkt
+    const back = (from - to + 40) % 40 === 3;
+    const jumps = to === 10 && ctx.state.jail[id] !== undefined;
+    const path = [from];
+    while (!jumps && path.at(-1) !== to) path.push((path.at(-1) + (back ? 39 : 1)) % 40);
+    if (jumps) path.push(to);
+    const ghost = badge(ctx.player(id));
+    ghost.classList.add('sk-ghost');
+    node.append(ghost);
+    token.style.visibility = 'hidden';
+    const frames = path.flatMap((k, n) => {
+      const [x, y] = middle(k);
+      const at = (dy, scale) => ({ transform: `translate(${x}px, ${y + dy}px) translate(-50%, -50%) scale(${scale})` });
+      if (!n) return [at(0, 1.3)];
+      const [px, py] = middle(path[n - 1]);
+      return [{ transform: `translate(${(px + x) / 2}px, ${(py + y) / 2 - 18}px) translate(-50%, -50%) scale(1.7)` }, at(0, 1.3)];
+    });
+    const done = () => { ghost.remove(); token.style.visibility = ''; cells[to].classList.add('landed'); };
+    ghost.animate(frames, { duration: Math.min(2200, 190 * (path.length - 1) + 200), easing: 'linear', fill: 'forwards' }).finished.then(done, done);
+  };
+
+  const animate = (node) => {
+    const { state, player } = ctx;
+    const now = { pos: { ...state.pos }, money: { ...state.money }, owner: { ...state.owner }, houses: { ...state.houses } };
+    const before = last;
+    last = now;
+    if (!before || calm()) return;
+    for (const id of state.order) if (before.pos[id] !== undefined && before.pos[id] !== now.pos[id]) hop(node, id, before.pos[id], now.pos[id]);
+    const cells = node.querySelectorAll('.sk-field');
+    BOARD.forEach((f, i) => {
+      if (before.owner[i] !== now.owner[i] && now.owner[i]) cells[i]?.classList.add('bought');
+      if ((now.houses[i] ?? 0) > (before.houses[i] ?? 0)) cells[i]?.classList.add('built');
+    });
+    // Geld fliegt sichtbar auf: grün hinein, rot hinaus
+    const flow = state.order.filter((id) => before.money[id] !== undefined && before.money[id] !== now.money[id]);
+    flow.forEach((id, n) => {
+      const diff = now.money[id] - before.money[id];
+      const note = el('div', `sk-money ${diff > 0 ? 'plus' : 'minus'}`);
+      note.append(badge(player(id)), el('b', '', `${diff > 0 ? '+' : '−'}${Math.abs(diff)} €`));
+      note.style.top = `${38 + n * 11}%`;
+      node.append(note);
+      setTimeout(() => note.remove(), 2400);
+    });
+  };
 
   // Besitzkarte eines Feldes mit Mieten
   const deed = (i) => {
@@ -56,7 +114,9 @@ export const strassenView = standard(({ table }) => {
 
   const board = () => {
     const { state, player, name } = ctx;
-    const node = el('div', 'sk-board');
+    const [theme, emblem] = THEMES[state.rules.board] ?? THEMES[0];
+    const node = el('div', `sk-board ${theme}`);
+    const turn = state.order[state.turn];
     BOARD.forEach((f, i) => {
       const owner = state.owner[i] ? player(state.owner[i]) : null;
       const cell = el('button', `sk-field ${f.type}${selected === i ? ' selected' : ''}${state.mortgaged[i] ? ' pledged' : ''}`);
@@ -64,7 +124,7 @@ export const strassenView = standard(({ table }) => {
       [cell.style.gridRow, cell.style.gridColumn] = place(i);
       if (f.type === 'street') {
         const houses = state.houses[i] ?? 0;
-        const stripe = el('i', 'sk-stripe', houses === 5 ? '🏨' : '▪'.repeat(houses));
+        const stripe = el('i', 'sk-stripe', houses === 5 ? '🏨' : '🏠'.repeat(houses));
         stripe.style.background = COLORS[f.group];
         cell.append(stripe);
       } else cell.append(el('span', 'sk-icon', ICONS[f.type]));
@@ -73,6 +133,12 @@ export const strassenView = standard(({ table }) => {
         const mark = el('i', 'sk-owner');
         mark.style.background = owner.color;
         cell.append(mark);
+        cell.classList.add('mine-of');
+        cell.style.setProperty('--own', owner.color);
+      }
+      if (!state.over && state.pos[turn] === i) {
+        cell.classList.add('here');
+        cell.style.setProperty('--turn', player(turn)?.color ?? '#ffc53d');
       }
       const here = state.order.filter((id) => state.pos[id] === i);
       if (here.length) {
@@ -80,6 +146,7 @@ export const strassenView = standard(({ table }) => {
         tokens.append(...here.map((id) => {
           const token = badge(player(id));
           token.classList.add('sk-token');
+          if (id === turn && !state.over) token.classList.add('active');
           token.dataset.k = id;
           return token;
         }));
@@ -96,7 +163,7 @@ export const strassenView = standard(({ table }) => {
       const card = el('div', 'sk-card');
       card.append(el('b', '', state.card.title), el('p', '', state.card.text), el('small', '', name(state.card.by)));
       middle.append(card);
-    } else middle.append(el('b', 'sk-title', '👑 Straßenkönig'), el('span', '', BOARD_NAMES[state.rules.board]));
+    } else middle.append(el('span', 'sk-emblem', emblem), el('b', 'sk-title', 'Straßenkönig'), el('span', 'sk-theme', BOARD_NAMES[state.rules.board]));
     const facts = [`Runde ${state.round}${state.rules.rounds ? `/${state.rules.rounds}` : ''}`];
     if (state.rules.parking) facts.push(`Jackpot ${state.pot} €`);
     middle.append(el('small', '', facts.join(' · ')));
@@ -175,7 +242,9 @@ export const strassenView = standard(({ table }) => {
     const { state, me, mine, name, actors, send, stage, keep } = ctx;
     stage.replaceChildren();
     keep.replaceChildren();
-    stage.append(board());
+    const table = board();
+    stage.append(table);
+    animate(table);
     const bar = el('div', 'cards sk-actions');
     const { phase } = state;
     if (phase === 'auction') {
@@ -230,6 +299,7 @@ export const strassenView = standard(({ table }) => {
     const { state, sound } = data;
     // Bei neuem Wurf drehen sich die Würfel, die Karte in der Mitte macht Platz
     const rolled = seen !== null && state.rollNo !== seen;
+    if (rolled && !calm()) table.animate?.([{ transform: 'translateY(-14px) rotate(-4deg)' }, { transform: 'translateY(4px) rotate(3deg)' }, { transform: 'none' }], { duration: 600 });
     if (rolled) { sound('dice'); selected = null; }
     seen = state.rollNo;
     table.hidden = false;

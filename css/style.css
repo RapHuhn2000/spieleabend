@@ -888,3 +888,34 @@ body.screen .game:focus-visible { transform: scale(1.05); }
 .sk-trade { text-align: center; }
 @media (max-width: 640px) { .sk-name { font-size: 0; } .sk-field.street .sk-stripe { height: 40%; } .sk-icon { font-size: 4.5cqw; } .sk-tokens .ava { font-size: 3.6cqw; } .sk-middle { font-size: 3.6cqw; } .sk-card { width: 100%; font-size: 3.2cqw; } .sk-card b { font-size: 4cqw; } .sk-title { font-size: 7cqw; } }
 body.tv .sk-board { width: min(100%, 36rem); }
+
+/* Lebendiges Brett */
+.sk-board { position: relative; box-shadow: 0 1rem 2.5rem #000a, inset 0 0 0 2px #ffffff22; transition: background .4s; }
+.sk-board.pott { background: linear-gradient(135deg, #2b2f36, #111317); }
+.sk-board.bochum { background: linear-gradient(135deg, #0a3a75, #041a38); }
+.sk-board.night { background: linear-gradient(135deg, #3b0a3f, #12021c); box-shadow: 0 0 2rem #ff2bd655, inset 0 0 0 2px #ff5fd7aa; }
+.sk-board.night .sk-field { background: #2a0e33; color: #ffd6f5; }
+.sk-board.night .sk-title, .sk-board.night .sk-theme { color: #ff7ae0; text-shadow: 0 0 1cqw #ff2bd6, 0 0 3cqw #ff2bd6; }
+.sk-field { transition: transform .15s, box-shadow .15s; }
+.sk-field:hover, .sk-field:focus-visible { transform: scale(1.18); z-index: 3; box-shadow: 0 4px 12px #000a; }
+.sk-field.mine-of { background: color-mix(in srgb, var(--own) 28%, #eef4e6); }
+.sk-board.night .sk-field.mine-of { background: color-mix(in srgb, var(--own) 40%, #2a0e33); }
+.sk-field.here { animation: sk-glow 1.3s ease-in-out infinite; z-index: 2; }
+.sk-field.landed { animation: sk-pop .6s ease-out; }
+.sk-field.bought { animation: sk-pop .8s ease-out 2; }
+.sk-field.built .sk-stripe { animation: sk-pop .5s ease-out 3; }
+.sk-tokens .ava.active { animation: sk-bob .9s ease-in-out infinite; }
+.sk-ghost { position: absolute !important; left: 0; top: 0; z-index: 6; margin: 0 !important; background: #fff !important; font-size: 3cqw !important; box-shadow: 0 6px 14px #000b; pointer-events: none; }
+.sk-emblem { font-size: 11cqw; line-height: 1; animation: sk-bob 2.6s ease-in-out infinite; filter: drop-shadow(0 .6cqw .6cqw #0009); }
+.sk-theme { font-size: 2.6cqw; letter-spacing: .3em; text-transform: uppercase; }
+.sk-middle .sk-card { animation: sk-flip .45s ease-out; }
+.sk-money { position: absolute; left: 50%; z-index: 8; display: flex; align-items: center; gap: .6cqw; padding: .6cqw 1.6cqw; border-radius: 99px; font-size: 3.4cqw; background: #000c; pointer-events: none; animation: sk-rise 2.4s ease-out forwards; }
+.sk-money .ava { font-size: 3cqw; margin: 0; }
+.sk-money.plus { color: #5df08a; }
+.sk-money.minus { color: #ff6b6b; }
+@keyframes sk-glow { 50% { box-shadow: 0 0 1.4cqw .7cqw var(--turn); } }
+@keyframes sk-pop { 40% { transform: scale(1.35); filter: brightness(1.4); } }
+@keyframes sk-bob { 50% { translate: 0 -.7cqw; } }
+@keyframes sk-flip { from { transform: perspective(600px) rotateY(90deg); opacity: 0; } }
+@keyframes sk-rise { 0% { opacity: 0; transform: translate(-50%, 2cqw) scale(.6); } 15% { opacity: 1; transform: translate(-50%, 0) scale(1.15); } 80% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -8cqw); } }
+@media (prefers-reduced-motion: reduce) { .sk-field.here, .sk-emblem, .sk-tokens .ava.active { animation: none; } }
