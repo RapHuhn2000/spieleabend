@@ -11,9 +11,8 @@ const TAGS = [
   ['kreativ', 'Kreativ', ['montagsmaler', 'gartic', 'skribbl', 'meme', 'cah']],
 ];
 // Vorschaubild: gerenderte Figuren, wo es passende gibt, sonst das Zeichen des Spiels
-// Markenspiele zeigen ihr Original (assets/logo/QUELLEN.md), alle anderen ein gerendertes Titelbild (tools/titel.py)
-const LOGOS = new Set(['uno', 'strassen', 'geo', 'cah', 'kniffel', 'phase10', 'hitster', 'codenames', 'viergewinnt', 'maedn', 'meme', 'wortbombe', 'gartic', 'skribbl', 'knall']);
-const titel = (id) => new URL(`../../assets/${LOGOS.has(id) ? 'logo' : 'titel'}/${id}.webp`, import.meta.url).href;
+// Gerendertes Titelbild je Spiel (tools/titel.py)
+const titel = (id) => new URL(`../../assets/titel/${id}.webp`, import.meta.url).href;
 
 // Ohne Auswahl: die Kategorie des gewählten Spiels
 let openTab = null;
