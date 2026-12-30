@@ -94,7 +94,7 @@ export const geoView = standard(({ keep, api }) => {
     leaflet().then((L) => {
       if (!map) {
         map = L.map(holder, { worldCopyJump: true });
-        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '© OpenStreetMap' }).addTo(map);
+        L.tileLayer('https://tile.openstreetmap.de/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '© OpenStreetMap-Mitwirkende' }).addTo(map);
         marks = L.layerGroup().addTo(map);
         map.on('click', (event) => {
           if (ctx.state.phase !== 'guess' || !ctx.mine) return;

@@ -511,7 +511,7 @@ button.tile:hover:not(:disabled) { transform: scale(1.07); filter: brightness(1.
 .geofoto, .geokarte { flex: 1 1 320px; min-width: 0; height: min(52vh, 480px); border-radius: 14px; border: 1px solid #334155; }
 .geofoto { object-fit: contain; background: #020617; }
 .geokarte { isolation: isolate; background: #0f172a; color: #e2e8f0; }
-.geokarte .leaflet-tile { filter: brightness(.7) saturate(.85); }
+.geokarte .leaflet-tile { filter: contrast(1.35) saturate(1.4) brightness(.9); }
 
 /* Knallkiste */
 .knall { position: relative; width: min(100%, clamp(340px, 62vh, 660px)); aspect-ratio: 15 / 11; margin: 0 auto; container-type: inline-size; background: #14532d; border-radius: 10px; overflow: hidden; touch-action: none; }
