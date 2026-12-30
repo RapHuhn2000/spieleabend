@@ -66,6 +66,8 @@ function move(event) {
     const from = active.getBoundingClientRect();
     const to = node.getBoundingClientRect();
     const inline = way[0] ? to.top < from.bottom && to.bottom > from.top : to.left < from.right && to.right > from.left;
+    // Hoch und runter verlässt das rechte Feld nicht zur Spieleliste
+    if (way[1] && !inline && active.closest('#launch') && !node.closest('#launch, header')) continue;
     const value = ahead + aside * 2 + (inline ? 0 : 2000);
     if (value < score) { score = value; best = node; }
   }
