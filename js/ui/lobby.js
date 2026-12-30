@@ -9,10 +9,11 @@ let lastSettings = '';
 
 export function renderLobby(snapshot, send) {
   const isHost = snapshot.me === snapshot.host;
-  const online = snapshot.players.filter((p) => p.online).length;
+  const people = snapshot.players.filter((p) => !p.screen);
+  const online = people.filter((p) => p.online).length;
 
-  $('player-count').textContent = `${snapshot.players.length} dabei`;
-  $('players').replaceChildren(...snapshot.players.map((player) => {
+  $('player-count').textContent = `${people.length} dabei`;
+  $('players').replaceChildren(...people.map((player) => {
     const item = el('li', player.online ? 'player' : 'player off');
     item.style.setProperty('--c', player.color);
     const tags = [
@@ -86,7 +87,7 @@ export function renderLobby(snapshot, send) {
     }));
   }
   $('add-bot').hidden = !isHost;
-  $('add-bot').disabled = game.bots === false || snapshot.players.length >= Math.min(game.max, MAX_PLAYERS);
+  $('add-bot').disabled = game.bots === false || people.length >= Math.min(game.max, MAX_PLAYERS);
   const fits = online >= game.min && online <= game.max;
   $('start').hidden = !isHost;
   $('start').disabled = !fits || !!game.soon;

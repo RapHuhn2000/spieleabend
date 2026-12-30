@@ -55,6 +55,7 @@
     <div id="colors" class="grid grid-cols-8 gap-2"></div>
 
     <button id="create" class="btn primary big w-full mt-6" type="button">Raum erstellen</button>
+    <button id="screen" class="btn w-full mt-2" type="button">📺 Auf dem Fernseher eröffnen (ohne mitzuspielen)</button>
 
     <p class="divider">oder beitreten</p>
     <form id="join-form" class="flex gap-2">
@@ -69,6 +70,7 @@
       <section class="panel !m-0 text-center">
         <p class="label">Raumcode</p>
         <p id="code" class="code"></p>
+        <img id="qr" class="qr" alt="QR-Code zum Beitreten" hidden>
         <button id="copy" class="btn gold" type="button">Einladungslink teilen</button>
       </section>
       <section class="panel !m-0">

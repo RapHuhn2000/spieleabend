@@ -63,12 +63,13 @@ function cleanProfile(profile, index, players = []) {
   };
 }
 
-export function createRoom(code, profile, token, now) {
+/** screen: der Raum wird auf einem Fernseher geführt, der selbst nicht mitspielt. */
+export function createRoom(code, profile, token, now, screen = false) {
   return {
     code,
     nextId: 2,
     seq: 1,
-    players: [{ id: 'p1', token, seen: now, online: true, ...cleanProfile(profile, 0) }],
+    players: [{ id: 'p1', token, seen: now, online: true, ...cleanProfile(profile, 0), ...(screen ? { screen: true, name: 'Fernseher', avatar: '📺' } : {}) }],
     gameId: DEFAULT_GAME,
     options: {},
     match: null,
@@ -80,6 +81,7 @@ export function createRoom(code, profile, token, now) {
 
 export const HOST_ID = 'p1';
 const find = (room, id) => room.players.find((p) => p.id === id);
+const seats = (room) => room.players.filter((p) => !p.screen).length;
 
 function uniqueName(room, name, ownId) {
   const taken = (n) => room.players.some((p) => p.id !== ownId && p.name.toLowerCase() === n.toLowerCase());
@@ -103,7 +105,7 @@ export function join(room, profile, token, now) {
     return known;
   }
   if (room.match) fail('In diesem Raum läuft gerade eine Runde. Versuch es gleich nochmal.');
-  if (room.players.length >= MAX_PLAYERS) fail(`Der Raum ist voll (${MAX_PLAYERS} Personen).`);
+  if (seats(room) >= MAX_PLAYERS) fail(`Der Raum ist voll (${MAX_PLAYERS} Personen).`);
   const data = cleanProfile(profile, room.players.length, room.players);
   const id = `p${room.nextId++}`;
   data.name = uniqueName(room, data.name, id);
@@ -149,7 +151,7 @@ export function leave(room, id, reason = 'ist gegangen') {
 function startMatch(room, rnd) {
   const game = getGame(room.gameId);
   if (game.soon) fail(`${game.name} ist noch nicht fertig.`);
-  const ready = room.players.filter((p) => p.online);
+  const ready = room.players.filter((p) => p.online && !p.screen);
   if (game.bots === false && ready.some((p) => p.bot)) fail(`${game.name} geht nicht mit Bots – entferne sie.`);
   if (ready.length < game.min) fail(`${game.name} braucht mindestens ${game.min} Personen.`);
   if (ready.length > game.max) fail(`${game.name} geht nur mit höchstens ${game.max} Personen.`);
@@ -168,7 +170,7 @@ function startMatch(room, rnd) {
 
 function addBot(room) {
   if (room.match) fail('Bots kommen nur in der Lobby dazu.');
-  if (room.players.length >= MAX_PLAYERS) fail(`Der Raum ist voll (${MAX_PLAYERS}).`);
+  if (seats(room) >= MAX_PLAYERS) fail(`Der Raum ist voll (${MAX_PLAYERS}).`);
   const number = room.nextId++;
   const name = uniqueName(room, `${BOT_NAMES[number % BOT_NAMES.length]} (Bot)`, null);
   room.players.push({ id: `p${number}`, bot: true, seen: 0, online: true, name, avatar: '🤖', color: freeColor(room.players, COLORS[number % COLORS.length]) });
@@ -306,7 +308,9 @@ export function handle(room, id, msg, now, rnd) {
       // Der Gastgeber darf für jemanden weiterspielen, der die Verbindung verloren hat.
       const actors = actorsOf(game, match.state);
       if (id === HOST_ID && !game.actors && !actors.includes(id) && find(room, actors[0])?.online === false) actor = actors[0];
-      if (!match.players.includes(actor)) fail('Du spielst in dieser Runde nicht mit.');
+      // Manches muss das Gastgeber-Gerät auch ohne eigenen Platz liefern (z. B. Musik)
+      const service = id === HOST_ID && player.screen && game.hostMove?.(msg.move);
+      if (!service && !match.players.includes(actor)) fail('Du spielst in dieser Runde nicht mit.');
       play(room, actor, msg.move, rnd);
       return;
     }
@@ -331,7 +335,7 @@ export function snapshot(room, id) {
     host: HOST_ID,
     gameId: room.gameId,
     settings: settingsFor(room, room.gameId),
-    players: room.players.map(({ id: pid, name, avatar, color, online, bot }) => ({ id: pid, name, avatar, color, online, bot: !!bot })),
+    players: room.players.map(({ id: pid, name, avatar, color, online, bot, screen }) => ({ id: pid, name, avatar, color, online, bot: !!bot, screen: !!screen })),
     match: match && {
       n: match.n,
       gameId: match.gameId,

@@ -41,7 +41,7 @@ export const knallView = standard(({ keep, api }) => {
 
   const typing = (event) => event.target.closest?.('input, textarea');
   const down = (event) => {
-    if (typing(event)) return;
+    if (typing(event) || pad.hidden || !field.isConnected) return;
     const d = KEYS[event.key];
     if (d) { event.preventDefault(); steer(d); } else if (event.key === ' ') { event.preventDefault(); if (!event.repeat) boom(); }
   };

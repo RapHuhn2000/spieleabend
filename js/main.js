@@ -4,6 +4,7 @@ import { play, toggleMute, isMuted } from './ui/sound.js';
 import { toast, confetti } from './ui/effects.js';
 import { renderLobby } from './ui/lobby.js';
 import { showHelp } from './ui/help.js';
+import { screenMode, qrImage } from './ui/screen.js';
 import { createChat } from './ui/chat.js';
 import { createRouter } from './core/router.js';
 import { createRoom, restore, cleanName, AVATARS, COLORS } from './core/room.js';
@@ -82,10 +83,23 @@ function goHome(message = '') {
   store.remove('sessionStorage', SEAT);
   router.close();
   countdown(null);
+  screenMode(false);
   chat.reset();
   setStatus('online');
   $('error').textContent = message;
   show('home');
+}
+
+const inviteLink = (code) => `${location.origin}${location.pathname}?raum=${code}`;
+
+let shown = '';
+function invite(code) {
+  if (code === shown) return;
+  shown = code;
+  $('qr').hidden = true;
+  qrImage(inviteLink(code))
+    .then((url) => { if (shown === code) { $('qr').src = url; $('qr').hidden = false; } })
+    .catch(() => { shown = ''; });
 }
 
 /* ---------- Sitzung ---------- */
@@ -118,6 +132,8 @@ function onState(snapshot) {
   const before = last;
   last = snapshot;
   $('code').textContent = snapshot.code;
+  screenMode(!!snapshot.players.find((p) => p.id === snapshot.me)?.screen);
+  invite(snapshot.code);
   chat.render(snapshot);
   const inGame = !!snapshot.match;
   show(inGame ? 'game' : 'lobby');
@@ -193,6 +209,11 @@ $('create').onclick = () => {
   host(createRoom(newCode(), profile, newToken(), Date.now()), true);
 };
 
+$('screen').onclick = () => {
+  if (!online()) return;
+  host(createRoom(newCode(), profile, newToken(), Date.now(), true), true);
+};
+
 $('join-form').onsubmit = (event) => {
   event.preventDefault();
   if (!online() || !takeProfile()) return;
@@ -219,7 +240,7 @@ $('again').onclick = () => send({ t: 'start' });
 
 $('copy').onclick = async () => {
   if (!last) return;
-  const link = `${location.origin}${location.pathname}?raum=${last.code}`;
+  const link = inviteLink(last.code);
   if (navigator.share && matchMedia('(pointer: coarse)').matches) {
     try { await navigator.share({ title: 'Spieleabend', url: link }); return; } catch { /* abgebrochen */ }
   }

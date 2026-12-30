@@ -539,3 +539,12 @@ button.tile:hover:not(:disabled) { transform: scale(1.07); filter: brightness(1.
 .taste.right { grid-area: 2 / 3; }
 .taste.down { grid-area: 3 / 2; }
 .taste.bombe { width: 110px; height: 110px; border-radius: 50%; font-size: 3rem; background: #7f1d1d; }
+
+/* Einladung und Fernseher-Modus */
+.qr { width: min(60vw, 200px); margin: 4px auto 10px; border-radius: 10px; image-rendering: pixelated; }
+.qr[hidden] { display: none; }
+:focus-visible { outline: 3px solid #fbbf24; outline-offset: 2px; }
+body.tv .qr { width: min(40vh, 340px); }
+body.tv .chat form, body.tv #reactions { display: none; }
+body.tv :focus-visible { outline-width: 5px; }
+@media (min-width: 900px) { body.tv .code { font-size: 4rem; } }
