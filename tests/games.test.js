@@ -364,6 +364,18 @@ test('Phase 10: Aussetzen wirkt auch mehrmals hintereinander', () => {
   }
 });
 
+test('Phase 10: Aussetzen mit Zielwahl und Stapeln', () => {
+  const game = getGame('phase10');
+  const base = game.create(['a', 'b', 'c'], () => 0.5);
+  Object.assign(base, { turn: 0, skipped: ['c'], drawn: true });
+  base.hands.a = [{ skip: true }, { n: 1, c: 0 }];
+  const s = game.action(base, 'a', { type: 'discard', i: 0, target: 'c' }, () => 0.5);
+  assert.deepEqual(s.skipped, ['c', 'c']);
+  assert.match(s.msg, /2×/);
+  assert.throws(() => game.action(base, 'a', { type: 'discard', i: 0, target: 'a' }, () => 0.5));
+  assert.throws(() => game.action({ ...base, stackSkips: 0 }, 'a', { type: 'discard', i: 0, target: 'c' }, () => 0.5));
+});
+
 test('UNO: Verlängern mit +2 und +4', () => {
   const g = getGame('uno');
   const s = g.create(['a', 'b'], Math.random, { stack: 1 });

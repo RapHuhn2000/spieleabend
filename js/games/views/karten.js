@@ -172,6 +172,8 @@ function draggable(node, hand, { start: begin, end, sort, targets }) {
 function meldView({ face, extra, accepts, ends, canLay, aside, staging, sorts }) {
   return standard((parts) => {
     let chosen = null;
+    // Aussetzen-Karte, für die noch jemand ausgesucht wird
+    let aim = null;
     let ctx = null;
     const order = handOrder();
     // Solange eine Karte in der Luft ist, wird nicht neu gezeichnet
@@ -275,7 +277,10 @@ function meldView({ face, extra, accepts, ends, canLay, aside, staging, sorts })
       }
       const needsStage = staging && mine && state.drawn && !state.laid[ctx.me];
       if (!needsStage) staged = null;
-      const discard = (i) => send({ type: 'discard', i });
+      const others = state.order.filter((id) => id !== ctx.me);
+      const discard = (i) => {
+        if (state.hand[i].skip && state.skipped && others.length > 1) { chosen = i; aim = i; redraw(); } else send({ type: 'discard', i });
+      };
       const stack = face(null, mine && !state.drawn ? { onClick: () => send({ type: 'draw', from: 'stack' }) } : {});
       stack.classList.add('stack');
       board.append(row(`cards piles ${mine && !state.drawn ? 'ready' : ''}`, stack,
@@ -347,6 +352,18 @@ function meldView({ face, extra, accepts, ends, canLay, aside, staging, sorts })
       if (state.hand.length > 1) keep.append(el('p', 'caption', mine && state.drawn ? 'Karte auf die Ablage oder an eine Gruppe ziehen' : '↔ Karten ziehen zum Sortieren'));
       const hint = !mine ? '' : !state.drawn ? 'Zieh vom Stapel oder von der Ablage.' : chosen === null ? 'Karte antippen: abwerfen oder anlegen.' : 'Gruppe antippen zum Anlegen oder abwerfen.';
       if (staged) return;
+      if (mine && state.drawn && aim !== null && chosen === aim) {
+        keep.append(el('p', 'goal', 'Wen soll das Aussetzen treffen?'), row('cards', ...others.map((id) => {
+          const button = act(el('button', 'btn primary'), () => send({ type: 'discard', i: aim, target: id }));
+          const waits = state.skipped.filter((x) => x === id).length;
+          button.append(name(id), waits ? ` ⊘×${waits}` : '');
+          button.disabled = !state.stackSkips && waits > 0;
+          return button;
+        }), act(el('button', 'btn', 'Abbrechen'), () => { aim = null; chosen = null; redraw(); })));
+        // Haben schon alle ein Aussetzen, darf die Karte einfach weg
+        if (!state.stackSkips && others.every((id) => state.skipped.includes(id))) keep.append(act(el('button', 'btn primary', 'Nur abwerfen'), () => send({ type: 'discard', i: aim })));
+        return;
+      }
       if (needsStage && staging.suggest(state.hand, staging.need(state, ctx.me))) {
         keep.append(act(el('button', 'btn primary big', '✨ Phase auslegen'), () => {
           staged = staging.suggest(state.hand, staging.need(state, ctx.me));
@@ -363,6 +380,7 @@ function meldView({ face, extra, accepts, ends, canLay, aside, staging, sorts })
       if (JSON.stringify(data.state.hand) !== JSON.stringify(known)) { staged = null; pick = null; }
       ctx = data;
       chosen = null;
+      aim = null;
       draw();
       known = data.state.hand;
       extra?.(data);

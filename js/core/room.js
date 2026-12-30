@@ -11,7 +11,7 @@ const freeColor = (players, wanted) => {
   const taken = new Set(players.map((p) => p.color));
   return [wanted, ...COLORS].find((c) => c && !taken.has(c)) ?? COLORS[0];
 };
-export const REACTIONS = ['👍', '😂', '😮', '😭', '🔥', '🎉', '😡', '❤️'];
+export const REACTIONS = ['👍', '😂', '😮', '😭', '🔥', '🎉', '😡', '❤️', '🖕'];
 export const MAX_PLAYERS = 10;
 export const OFFLINE_AFTER = 20000;
 // Bei Änderungen am Aufbau eines Spielstands erhöhen: alte Runden werden dann verworfen

@@ -195,7 +195,7 @@ export default {
     vorbereitung: "Jede Runde 10 Karten.",
     ablauf: "Reihum eine Karte ziehen, auslegen, abwerfen.",
     zuege: "Die Phase auslegen, sobald du sie ganz hast; danach darfst du bei allen ausgelegten anlegen. Zum Schluss eine Karte abwerfen.",
-    sonder: "Joker ersetzen Zahl oder Farbe, jede Gruppe braucht eine Zahlenkarte. Aussetzen trifft immer die nächste Person in der Reihenfolge; die Karte darf nicht von der Ablage genommen werden.",
+    sonder: "Joker ersetzen Zahl oder Farbe, jede Gruppe braucht eine Zahlenkarte. Beim Abwerfen einer Aussetzen-Karte wählst du, wen sie trifft. Mit „Aussetzer stapeln“ können sich mehrere bei derselben Person sammeln, sie setzt dann entsprechend oft aus. Die Karte darf nicht von der Ablage genommen werden.",
     wertung: "Restkarten: 1–9 zählen 5, 10–12 zählen 10, Aussetzen 15, Joker 25 Strafpunkte.",
     ende: "Am Ende der Runde, in der jemand die letzte Phase schafft.",
     sieger: "Wer die letzte Phase hat, bei mehreren die wenigsten Strafpunkte.",

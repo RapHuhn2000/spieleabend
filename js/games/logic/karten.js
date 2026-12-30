@@ -113,7 +113,10 @@ export const phase10 = (() => {
   const penalty = (c) => (c.wild ? 25 : c.skip ? 15 : c.n > 9 ? 10 : 5);
 
   const count = (s) => {
-    for (const id of s.order) s.tally[id] = `Phase ${Math.min(s.phaseOf[id], s.goal)} · ${s.score[id]} P · ${s.hands[id].length} Karten`;
+    for (const id of s.order) {
+      const waits = s.skipped?.filter((x) => x === id).length ?? 0;
+      s.tally[id] = `Phase ${Math.min(s.phaseOf[id], s.goal)} · ${s.score[id]} P · ${s.hands[id].length} Karten${waits ? ` · ⊘${waits > 1 ? `×${waits}` : ''}` : ''}`;
+    }
   };
 
   function deal(s, rnd) {
@@ -160,7 +163,8 @@ export const phase10 = (() => {
     s.drawn = false;
     s.turns += 1;
     if (s.turns > 250) { finishRound(s, null, rnd); return; }
-    for (let k = 0; k <= s.order.length * 2; k++) {
+    // Jeder Durchlauf verbraucht höchstens ein Aussetzen
+    for (let k = s.skipped.length + 1; k > 0; k--) {
       s.turn = (s.turn + 1) % s.order.length;
       const at = s.skipped.indexOf(s.order[s.turn]);
       if (at < 0) return;
@@ -207,7 +211,7 @@ export const phase10 = (() => {
   return {
     PHASES, find, check, suggest, byPhase, accepts, ends, phaseText, need,
     create(ids, rnd, settings = {}) {
-      const s = { ...base(ids), goal: settings.goal ?? 10, round: 1, dealer: ids.length - 1, phaseOf: Object.fromEntries(ids.map((id) => [id, 1])), score: Object.fromEntries(ids.map((id) => [id, 0])) };
+      const s = { ...base(ids), goal: settings.goal ?? 10, stackSkips: settings.skips ?? 1, round: 1, dealer: ids.length - 1, phaseOf: Object.fromEntries(ids.map((id) => [id, 1])), score: Object.fromEntries(ids.map((id) => [id, 0])) };
       deal(s, rnd);
       count(s);
       return s;
@@ -256,11 +260,17 @@ export const phase10 = (() => {
         if (!card) fail('Welche Karte?');
         hand.splice(move.i, 1);
         s.pile.push(card);
-        // Aussetzen trifft immer die nächste Person in der Reihenfolge
+        // Aussetzen darf jede andere Person treffen, ohne Wahl die nächste
         if (card.skip) {
-          const next = s.order[(s.turn + 1) % s.order.length];
-          s.skipped.push(next);
-          s.msg = `{${next}} muss aussetzen.`;
+          const free = (who) => who !== id && s.order.includes(who) && (s.stackSkips || !s.skipped.includes(who));
+          const after = s.order.map((_, k) => s.order[(s.turn + 1 + k) % s.order.length]);
+          if (move.target !== undefined && !free(move.target)) fail('Diese Person kannst du gerade nicht aussetzen lassen.');
+          const target = move.target ?? after.find(free);
+          if (target !== undefined) {
+            s.skipped.push(target);
+            const waits = s.skipped.filter((x) => x === target).length;
+            s.msg = `{${target}} muss ${waits > 1 ? `${waits}× ` : ''}aussetzen.`;
+          }
         }
         if (!hand.length) finishRound(s, id, rnd);
         else nextTurn(s, rnd);
@@ -290,6 +300,10 @@ export const phase10 = (() => {
       }
       // Am wenigsten nützliche Karte abwerfen
       const needs = need(state, id);
+      // Aussetzen geht an die Person, die am weitesten ist
+      const lead = (who) => state.phaseOf[who] * 100 - state.hands[who].length;
+      const target = state.order.filter((who) => who !== id && (state.stackSkips || !state.skipped.includes(who)))
+        .sort((a, b) => lead(b) - lead(a))[0];
       const numbers = value(hand);
       const colors = [0, 1, 2, 3].map((c) => hand.filter((x) => x.c === c).length);
       const worth = (c) => {
@@ -306,7 +320,7 @@ export const phase10 = (() => {
       };
       let worst = 0;
       hand.forEach((c, i) => { if (worth(c) < worth(hand[worst])) worst = i; });
-      return { type: 'discard', i: worst };
+      return hand[worst].skip && target !== undefined ? { type: 'discard', i: worst, target } : { type: 'discard', i: worst };
     },
     view(state, id) {
       const { hands, stack, pile, ...open } = state;

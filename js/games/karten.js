@@ -18,6 +18,7 @@ export default [
   ]),
   spiel('phase10', 'Phase 10', '🔟', 'Zehn Phasen bis zum Sieg', 6, ansicht.phaseView, [
     { key: 'goal', label: 'Phasen', choices: [[3, '3 (kurz)'], [5, '5'], [10, '10']], default: 10 },
+    { key: 'skips', label: 'Aussetzer stapeln', choices: [[1, 'an'], [0, 'aus']], default: 1 },
   ]),
   spiel('romme', 'Rommé', '♦️', 'Sätze und Reihen legen', 6, ansicht.rommeView, [
     { key: 'first', label: 'Erstauslage', choices: [[0, 'frei'], [30, '30 Punkte'], [40, '40 Punkte']], default: 30 },
