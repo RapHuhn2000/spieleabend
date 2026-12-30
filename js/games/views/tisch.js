@@ -2,7 +2,7 @@
 import { el, playingCard, standard } from './kit.js';
 import { createDie } from '../../ui/die.js';
 import { tokenStack } from '../../ui/figures.js';
-import { cupImage, liftCup, throwCup } from '../../ui/cup.js';
+import { CUP_REVEAL, cupImage, throwCup } from '../../ui/cup.js';
 import { fly, transfers } from '../../ui/flight.js';
 import { maexchen as mx, maumau as mm, schocken as so } from '../logic/tisch.js';
 
@@ -50,10 +50,11 @@ export const maexchenView = standard(({ table, api }) => {
     holder.hidden = !shown;
     cup.hidden = !!shown;
     if (shown) {
-      let wait = 0;
-      if (changed && !lifted) { wait = throwCup(table); api.sound('rattle'); setTimeout(() => api.sound('roll'), wait); }
-      dice.forEach((d, i) => d.show(shown[i], changed && !lifted, wait));
-      if (lifted) { liftCup(table); api.sound('roll'); }
+      const source = changed && !lifted ? throwCup(table) : null;
+      const wait = source ? CUP_REVEAL : 0;
+      if (source) { api.sound('rattle'); setTimeout(() => api.sound('roll'), wait); }
+      dice.forEach((d, i) => d.show(shown[i], changed && !lifted, wait + i * 70, source));
+      if (lifted) api.sound('roll');
     } else if (changed) { shake(cup); api.sound('rattle'); }
     if (state.claim) stage.append(el('p', 'bigcard claim-card', `Ansage: ${state.claim === 21 ? 'Mäxchen (21)' : state.claim}`));
     if (!mine) return;
@@ -95,7 +96,8 @@ export const schockenView = standard(({ table, api }) => {
     last = key;
     table.hidden = false;
     let rolled = false;
-    const wait = thrown && fresh?.some(Boolean) ? throwCup(table) : 0;
+    const source = thrown && fresh?.some(Boolean) ? throwCup(table) : null;
+    const wait = source ? CUP_REVEAL : 0;
     cubes.forEach(({ node, die, blank }, i) => {
       const value = dice[i];
       die.node.hidden = !value;
@@ -105,7 +107,7 @@ export const schockenView = standard(({ table, api }) => {
       node.onclick = () => send({ type: 'hold', i });
       if (!value) return;
       const spin = thrown && !!fresh?.[i];
-      die.show(value, spin, wait + i * 70);
+      die.show(value, spin, wait + i * 70, source);
       if (spin) rolled = true;
     });
     if (rolled) { api.sound('rattle'); setTimeout(() => api.sound('roll'), wait); }
