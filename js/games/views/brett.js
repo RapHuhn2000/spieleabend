@@ -1,5 +1,6 @@
 // Ansichten der Brettspiele.
 import { el, grid, standard, svg } from './kit.js';
+import { checker, chessPiece } from '../../ui/figures.js';
 import { createDie } from '../../ui/die.js';
 import { viergewinnt as vg, kaesekaestchen as kk, leiterspiel as lt, muehle as mu, dame as da, schach as sc, halma as ha, schiffe as sf } from '../logic/brett.js';
 
@@ -143,13 +144,10 @@ export const dameView = picker(({ state, mine, me, player, stage, send, from, se
   [...stage.firstChild.children].forEach((node, k) => {
     const piece = state.board[flip ? 63 - k : k];
     if (!piece) return;
-    const disc = el('span', 'disc', piece.king ? '♛' : '');
-    disc.style.background = color(player, piece.id);
-    node.append(disc);
+    node.append(checker(color(player, piece.id), piece.king));
   });
 });
 
-const FIGUREN = { k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟' };
 const NAMEN = { q: 'Dame', r: 'Turm', b: 'Läufer', n: 'Springer' };
 
 export const schachView = standard((parts) => {
@@ -178,7 +176,7 @@ export const schachView = standard((parts) => {
     const turned = state.order[1] === me;
     [...stage.firstChild.children].forEach((node, k) => {
       const piece = state.board[turned ? 63 - k : k];
-      if (piece) node.append(el('span', 'piece', `${FIGUREN[piece[0]]}\uFE0E`));
+      if (piece) node.append(chessPiece(piece[0], piece[1]));
     });
     if (ask) {
       for (const [promo, label] of Object.entries(NAMEN)) {

@@ -627,3 +627,10 @@ body.local .chat, body.local #code, body.local #copy, body.local .qr { display: 
 .tiles.chess, .tiles.check, .tiles.four, .tiles.ladder, .tiles.water, .board, .paper:not(.live) { transform-origin: 50% 50%; }
 .stage:has(> .tiles, > .board, > svg) { padding: 20px 22px 38px; }
 .tiles.ladder { width: min(92%, clamp(340px, 60vh, 540px)); }
+
+/* Gedrechselte Figuren: stehen auf dem Feld und ragen nach oben */
+.tiles.chess .tile, .tiles.check .tile { overflow: visible; position: relative; }
+.tiles .chessman { position: absolute; left: 8%; bottom: 6%; width: 84%; height: 108%; pointer-events: none; overflow: visible; }
+.tiles .checker { width: 92%; height: 92%; pointer-events: none; }
+
+.tiles .checker text { text-shadow: none; }

@@ -247,7 +247,7 @@ function meldView({ face, extra, accepts, ends, canLay, aside, victims }) {
       if (mine && state.drawn && chosen !== null) keep.append(act(el('button', 'btn primary', 'Abwerfen'), () => discard(chosen)));
       if (mine && skipping !== null) {
         keep.append(el('p', 'goal', 'Wer muss aussetzen?'));
-        keep.append(row('', ...victims(ctx, state.hand[skipping]).map((pid) => act(el('button', 'btn', name(pid)), () => send({ type: 'discard', i: skipping, target: pid })))));
+        keep.append(row('cards', ...victims(ctx, state.hand[skipping]).map((pid) => act(el('button', 'btn', name(pid)), () => send({ type: 'discard', i: skipping, target: pid })))));
       }
     };
     paint = (data) => {
