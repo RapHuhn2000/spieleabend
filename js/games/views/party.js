@@ -1,4 +1,5 @@
 // Ansichten: Galgenmännchen, Stadt Land Fluss, Böse Karten, Werwolf, Codenames, Hitster.
+import { MOTIVE } from '../logic/meme.js';
 import { el, grid, standard, svg } from './kit.js';
 import { KATEGORIEN } from '../logic/woerter.js';
 import { galgen as gl } from '../logic/party.js';
@@ -41,6 +42,60 @@ export const bombeView = standard(({ keep, api }) => {
     if (!state.over && state.last && state.last.id !== me && state.lives[me] > 0 && !state.veto.includes(me)) {
       button(`✋ „${state.last.word}“ gilt nicht`, { type: 'veto' });
     }
+  };
+});
+
+const memeCard = (index, text) => {
+  const [figuren, oben, unten] = MOTIVE[index];
+  const card = el('div', 'meme');
+  card.style.background = `linear-gradient(160deg, ${oben}, ${unten})`;
+  card.append(el('span', 'oben', text?.[0] ?? ''), el('span', 'figuren', figuren), el('span', 'unten', text?.[1] ?? ''));
+  return card;
+};
+
+export const memeView = standard(({ keep, api }) => {
+  const form = el('form', 'entry meme-form');
+  const lines = ['Zeile oben', 'Zeile unten'].map((label) => {
+    const input = el('input', 'input');
+    input.placeholder = label;
+    input.maxLength = 60;
+    input.autocomplete = 'off';
+    return input;
+  });
+  const send = el('button', 'btn primary', 'Fertig');
+  form.append(...lines, send);
+  form.onsubmit = (event) => {
+    event.preventDefault();
+    api.send({ type: 'text', top: lines[0].value, bottom: lines[1].value });
+  };
+  keep.append(form);
+  let round = 0;
+  return ({ state, me, mine, stage, name, send: act }) => {
+    if (state.round !== round) { round = state.round; for (const input of lines) input.value = ''; }
+    form.hidden = !(mine && state.phase === 'write');
+    const wall = el('div', 'memes');
+    if (state.phase === 'vote') {
+      for (const who of state.sheet) {
+        const card = memeCard(state.motive[who], state.texts[who]);
+        if (mine && who !== me) {
+          card.classList.add('wählbar');
+          card.tabIndex = 0;
+          card.setAttribute('role', 'button');
+          card.onclick = () => act({ type: 'vote', who });
+          card.onkeydown = (event) => { if (event.key === 'Enter') card.onclick(); };
+        }
+        if (state.voted === who) card.classList.add('gewählt');
+        wall.append(card);
+      }
+    } else {
+      if (state.motive[me] !== undefined && !state.over) wall.append(memeCard(state.motive[me], state.texts[me]));
+      for (const winner of state.best) {
+        const box = el('figure');
+        box.append(memeCard(winner.motive, winner.text), el('figcaption', 'caption', `🏆 ${name(winner.id)}`));
+        wall.append(box);
+      }
+    }
+    stage.append(el('p', 'caption', `Runde ${state.round}/${state.rounds}`), wall);
   };
 });
 

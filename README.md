@@ -23,7 +23,7 @@ spielesammlung/
 │   ├── ui/               nur Darstellung
 │   │   ├── dom.js  lobby.js  chat.js  help.js  die.js  effects.js  sound.js
 │   └── games/
-│       ├── registry.js      Liste aller 32 Spiele
+│       ├── registry.js      Liste aller 33 Spiele
 │       ├── anleitungen.js   Kurzregeln je Spiel
 │       ├── kniffel/  uno/  maedn/        je logic.js und view.js
 │       ├── brett.js  tisch.js  karten.js  stich.js  party.js   Spieleinträge je Gruppe

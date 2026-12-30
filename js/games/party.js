@@ -2,6 +2,7 @@
 import * as party from './logic/party.js';
 import * as zeichnen from './logic/zeichnen.js';
 import * as wortbombe from './logic/wortbombe.js';
+import * as meme from './logic/meme.js';
 import { turnOf } from './logic/kit.js';
 import * as ansicht from './views/party.js';
 import { ratenView, garticView } from './views/zeichnen.js';
@@ -25,6 +26,16 @@ const runden = (label, values, fallback) => option('rounds', label, values.map((
 const sekunden = (values, fallback) => option('seconds', 'Zeit', values.map((v) => [v, `${v} s`]), fallback);
 
 export default [
+  spiel(meme, 'meme', 'Meme-Schmiede', '🖼️', 'Bild, Spruch, Abstimmung', 3, 10, ansicht.memeView, {
+    ownClock: true,
+    timer: meme.timer,
+    expire: meme.expire,
+    clockKey: meme.clockKey,
+    options: [
+      { key: 'rounds', label: 'Runden', choices: [[2, '2'], [3, '3'], [5, '5']], default: 3 },
+      { key: 'seconds', label: 'Schreibzeit', choices: [[60, '60 s'], [90, '90 s'], [150, '150 s']], default: 90 },
+    ],
+  }),
   spiel(wortbombe, 'wortbombe', 'Wortbombe', '💣', 'Schnell ein Wort, bevor es knallt', 2, 10, ansicht.bombeView, {
     bots: false,
     ownClock: true,

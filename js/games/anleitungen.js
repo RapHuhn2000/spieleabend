@@ -190,6 +190,12 @@ export default {
     'Bei wem sie platzt, verliert ein Leben.',
     'Erfundenes Wort? „Gilt nicht“ drücken: Ist die Hälfte der anderen dagegen, kostet es ein Leben.',
   ],
+  meme: [
+    'Die meisten Stimmen für die eigenen Memes sammeln.',
+    'Alle bekommen ein Bild und schreiben oben und unten einen Spruch dazu.',
+    'Danach werden alle Memes ohne Namen gezeigt und jede Person stimmt für eines – nicht für das eigene.',
+    'Jede Stimme zählt 100 Punkte.',
+  ],
   galgen: [
     'Das geheime Wort erraten, bevor der Galgen fertig ist.',
     'Für jeden Buchstaben gibt es einen Strich.',
