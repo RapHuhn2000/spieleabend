@@ -43,7 +43,7 @@ function move(event) {
   if (!way || event.defaultPrevented) return;
   const active = document.activeElement;
   // In Listen und Eingabefeldern behalten die Pfeile ihre normale Aufgabe
-  if (active?.matches('select, input') && way[0]) return;
+  if (active?.matches('input:not([type="checkbox"])') && way[0]) return;
   const all = targets();
   if (!all.length) return;
   event.preventDefault();
@@ -62,7 +62,12 @@ function move(event) {
     const ahead = (nx - x) * way[0] + (ny - y) * way[1];
     if (node === active || ahead <= 4) continue;
     const aside = Math.abs((nx - x) * way[1]) + Math.abs((ny - y) * way[0]);
-    if (ahead + aside * 2 < score) { score = ahead + aside * 2; best = node; }
+    // Was in derselben Zeile oder Spalte liegt, geht vor
+    const from = active.getBoundingClientRect();
+    const to = node.getBoundingClientRect();
+    const inline = way[0] ? to.top < from.bottom && to.bottom > from.top : to.left < from.right && to.right > from.left;
+    const value = ahead + aside * 2 + (inline ? 0 : 2000);
+    if (value < score) { score = value; best = node; }
   }
   if (best) {
     best.focus();
