@@ -45,12 +45,59 @@ export function keepAwake(active) {
   else { lock?.release(); lock = null; }
 }
 
-export function screenMode(active) {
+/** Läuft die Seite selbst auf einem Fernseher (Fire TV, eigene App oder zum Testen ?tv=1)? */
+export const isTv = () => /\b(AFT\w+|Silk|SmartTV|SpieleabendTV)\b/.test(globalThis.navigator?.userAgent ?? '')
+  || /[?&]tv=1\b/.test(globalThis.location?.search ?? '');
+
+/** screen: dieses Gerät ist der gemeinsame Bildschirm und spielt nicht mit. */
+export function screenMode(screen) {
+  const active = screen || isTv();
+  document.body.classList.toggle('tv', active);
+  document.body.classList.toggle('screen', screen);
+  if (screen) watch();
+  else fit();
   if (active === on) return;
   on = active;
-  document.body.classList.toggle('tv', active);
   const method = active ? 'addEventListener' : 'removeEventListener';
   window[method]('keydown', move);
+}
+
+// Auf dem gemeinsamen Bildschirm wird nicht gescrollt: das Spiel wird passend verkleinert
+let watcher = null;
+let queued = false;
+function fit() {
+  queued = false;
+  const game = document.getElementById('game');
+  if (!game) return;
+  game.style.transform = '';
+  game.style.marginBottom = '';
+  if (!document.body.classList.contains('screen') || game.hidden) return;
+  const room = window.innerHeight - (game.getBoundingClientRect().top + window.scrollY) - 8;
+  const height = game.offsetHeight;
+  if (height <= room || room <= 0) return;
+  const scale = Math.max(0.4, room / height);
+  game.style.transform = `scale(${scale})`;
+  game.style.marginBottom = `${-height * (1 - scale)}px`;
+}
+function refit() {
+  if (queued) return;
+  queued = true;
+  requestAnimationFrame(fit);
+}
+function watch() {
+  refit();
+  if (watcher || !globalThis.ResizeObserver) return;
+  watcher = new ResizeObserver(refit);
+  watcher.observe(document.getElementById('game'));
+  window.addEventListener('resize', refit);
+}
+
+/** Beim Start auf dem Fernseher: breitere Seite (alles kleiner), Fernbedienung, Fokus. */
+export function setupTv() {
+  if (!isTv()) return;
+  document.querySelector('meta[name="viewport"]')?.setAttribute('content', 'width=1280');
+  screenMode(false);
+  document.getElementById('screen')?.focus();
 }
 
 let qrLoading = null;
