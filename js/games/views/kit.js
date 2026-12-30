@@ -78,6 +78,15 @@ export function standard(build) {
     let wasOver = null;
     let wasMine = false;
 
+    // Auf breiten Bildschirmen steht die Spielerliste unter dem Chat, der Tisch bekommt den Platz
+    const wide = globalThis.matchMedia?.('(min-width: 1024px)');
+    const settle = () => {
+      const side = wide?.matches && !globalThis.document?.body?.matches?.('.tv, .screen') ? globalThis.document?.querySelector?.('#room .side') : null;
+      const place = side ?? root;
+      if (scores.parentNode !== place) place.append(scores);
+    };
+    wide?.addEventListener?.('change', settle);
+
     let pending = null;
     paint.flush = () => {
       const data = pending;
@@ -129,6 +138,10 @@ export function standard(build) {
       const offline = actors.filter((id) => player(id)?.online === false);
       if (isHost && !state.over && offline.length) button(`Für ${offline.map(name).join(', ')} weiterspielen`, () => api.skip());
 
+      settle();
+      // Pokertisch zeigt die Mitspieler schon selbst
+      scores.hidden = !!stage.querySelector?.('.seats');
+
       const ids = Object.keys(state.tally ?? {});
       scores.replaceChildren(...state.order.filter((id) => ids.includes(id)).map((id) => {
         const row = el('li', actors.includes(id) && !state.over ? 'active' : '');
@@ -147,6 +160,6 @@ export function standard(build) {
       wasMine = mine;
     }
 
-    return { update, destroy: () => { reveal.close(); paint.destroy?.(); root.replaceChildren(); } };
+    return { update, destroy: () => { reveal.close(); paint.destroy?.(); wide?.removeEventListener?.('change', settle); scores.remove?.(); root.replaceChildren(); } };
   };
 }

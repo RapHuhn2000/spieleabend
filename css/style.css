@@ -1095,3 +1095,21 @@ body:has(#game:not([hidden])[data-cat="party"]) { background: linear-gradient(#0
 .flying { position: fixed; left: 0; top: 0; z-index: 60; pointer-events: none; filter: drop-shadow(0 6px 6px #000a); }
 img.sk-bill { width: 3.6rem; }
 img.cs-coin { width: 2.6rem; }
+/* Kartentische dürfen in die Breite gehen; die Spielerliste sitzt unter dem Chat */
+@media (min-width: 1024px) { body:not(.tv):not(.screen) #room:has(#game[data-cat="karten"]:not([hidden])) { max-width: min(1600px, 98vw); } }
+.side > .scores { margin: 0; }
+.side > .scores[hidden], #room:has(#game[hidden]) .side > .scores { display: none; }
+/* Sehr breite Bildschirme: Tisch und Karten wachsen mit */
+@media (min-width: 2000px) and (min-height: 950px) {
+  body:not(.tv):not(.screen) #room:has(#game[data-cat="karten"]:not([hidden])) { max-width: min(2300px, 94vw); grid-template-columns: minmax(0, 1fr) 420px; }
+  body:not(.tv):not(.screen) #game[data-cat="karten"] .stage { padding-block: 28px; gap: 22px; }
+  body:not(.tv) #game[data-cat="karten"] .pcard:not(.p10) { width: 108px; height: 156px; font-size: 46px; }
+  body:not(.tv) #game[data-cat="karten"] .pcard.p10 { width: 114px; height: 171px; }
+  body:not(.tv) #game[data-cat="karten"] .pcard.p10 b { font-size: 60px; }
+  body:not(.tv) #game[data-cat="karten"] .pcard.p10 .corner { font-size: 19px; }
+  body:not(.tv) #game[data-cat="karten"] .pcard.p10 span { font-size: 14px; }
+  body:not(.tv) #game[data-cat="karten"] .group .pcard { width: 78px; height: 114px; font-size: 32px; }
+  body:not(.tv) #game[data-cat="karten"] .group .pcard.p10 b { font-size: 38px; }
+  body:not(.tv) #game[data-cat="karten"] .phasecard { zoom: 1.45; }
+  body:not(.tv) #game[data-cat="karten"] .group .who { font-size: 1.15rem; }
+}
