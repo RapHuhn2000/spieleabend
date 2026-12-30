@@ -494,3 +494,21 @@ test('Straßenkönig: jedes Brett hat 28 eigene Namen', async () => {
     assert.equal(new Set(names.filter(Boolean)).size, 28, BOARD_NAMES[board]);
   });
 });
+
+test('Casino: Auszahlungen, Konto und verdeckte Karte', async () => {
+  const { pays, points, MACHINES, spin } = await import('../js/games/logic/casino.js');
+  assert.deepEqual([pays('n7', 7), pays('red', 7), pays('red', 0), pays('d2', 13), pays('c3', 36)], [36, 2, 0, 3, 3]);
+  assert.equal(points([{ r: 1 }, { r: 13 }]), 21);
+  assert.equal(points([{ r: 1 }, { r: 1 }, { r: 9 }]), 21);
+  assert.equal(spin(0, 10, () => 0).hits.length, 25);
+  assert.equal(MACHINES.length, 3);
+  const g = getGame('casino');
+  let s = g.create(['p1', 'p2'], rnd, {});
+  s = g.action(s, 'p1', { type: 'load', chips: 4200 }, rnd);
+  assert.equal(s.chips.p1, 4200);
+  assert.throws(() => g.action(s, 'p1', { type: 'load', chips: 9999 }, rnd));
+  assert.equal(g.action(s, 'p2', { type: 'load', chips: 3 }, rnd).chips.p2, 1000);
+  assert.throws(() => g.action(s, 'p1', { type: 'roulette', bets: { red: 5000 } }, rnd));
+  const dealt = g.action(s, 'p1', { type: 'deal', bet: 10 }, () => 0.4);
+  assert.equal(g.view(dealt, 'p1').hand.p1.dealer.length, 1);
+});

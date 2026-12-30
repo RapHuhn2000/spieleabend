@@ -20,6 +20,16 @@ export default {
     ende: "Wenn jemand keine Karte mehr hat (eine Runde) oder die Zielpunktzahl erreicht ist.",
     sieger: "Wer zuerst keine Karte mehr hat beziehungsweise zuerst die Zielpunktzahl erreicht.",
   },
+  casino: {
+    ziel: "Am Ende des Abends den größten Gewinn gemacht haben. Gespielt wird nur mit Spielchips.",
+    vorbereitung: "Jede Person startet mit ihrem gespeicherten Konto oder mit frischen Chips (einstellbar) und hat eine feste Zahl an Spielen.",
+    ablauf: "Alle spielen gleichzeitig an drei Automaten, am Roulettetisch oder beim Blackjack. Es gibt keine Reihenfolge und keine Wartezeit.",
+    zuege: "Automat: Einsatz wählen und drehen. Roulette: Jetons auf Zahlen oder Felder legen und drehen. Blackjack: Karte nehmen, stehen bleiben oder verdoppeln.",
+    sonder: "Fünf Gewinnlinien, ab drei Gleichen von links. Der Joker ersetzt jedes Symbol; bei Sphinx und Tiefsee bringen drei Joker-Symbole irgendwo 8 Freispiele. Roulette hat eine Null: Zahl 35:1, Dutzend und Reihe 2:1, Farbe, gerade, ungerade und Hälften 1:1. Die Bank zieht beim Blackjack bis 17, Blackjack zahlt 3:2.",
+    wertung: "Gewinn des Abends = Chips am Ende minus Chips am Anfang.",
+    ende: "Wenn alle ihre Spiele verbraucht haben oder pleite sind.",
+    sieger: "Wer den größten Gewinn (oder kleinsten Verlust) hat.",
+  },
   strassen: {
     ziel: "Durch Kaufen, Bauen und Miete als Letzte Person übrig bleiben oder das größte Vermögen haben.",
     vorbereitung: "Brett wählen: Klassisch, Ruhrpott, Bochum oder Nachtleben (nur für Erwachsene). Alle starten auf Start mit 1500 € (einstellbar). Auf Wunsch gibt es schon Grundstücke zum Start.",

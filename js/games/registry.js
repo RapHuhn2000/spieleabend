@@ -12,13 +12,15 @@ import stich from './stich.js';
 import party from './party.js';
 import katalog from './katalog.js';
 import strassen from './strassen.js';
+import casino from './casino.js';
 
 export const CATEGORIES = [
   ['karten', 'Kartenspiele'],
   ['wuerfel', 'Würfelspiele'],
   ['brett', 'Brettspiele'],
   ['party', 'Wörter & Party'],
+  ['casino', 'Casino'],
 ];
-export const GAMES = [kniffel, uno, maedn, ...brett, ...tisch, ...karten, ...stich, ...party, ...katalog, strassen];
+export const GAMES = [kniffel, uno, maedn, ...brett, ...tisch, ...karten, ...stich, ...party, ...katalog, strassen, casino];
 export const DEFAULT_GAME = kniffel.id;
 export const getGame = (id) => GAMES.find((g) => g.id === id);
