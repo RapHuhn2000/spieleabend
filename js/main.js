@@ -13,7 +13,7 @@ import { screenMode, setupTv, isApp, keepAwake, qrImage } from './ui/screen.js';
 import { createChat } from './ui/chat.js';
 import { createRouter } from './core/router.js';
 import { createRoom, restore, cleanName, AVATARS, COLORS } from './core/room.js';
-import { newCode, newToken, normalizeCode } from './core/codes.js';
+import { newCode, newToken, normalizeCode, shortCode } from './core/codes.js';
 import { getGame } from './games/registry.js';
 import { startHost } from './net/host.js';
 import { joinHost } from './net/guest.js';
@@ -135,10 +135,10 @@ function renderResume() {
   };
   const list = [];
   if (fresh(all.host) && all.host.room) {
-    list.push(button(`↩ Eigenen Raum ${all.host.room.code} fortsetzen`, () => { if (online()) host(restore(all.host.room), false); }));
+    list.push(button(`↩ Eigenen Raum ${shortCode(all.host.room.code)} fortsetzen`, () => { if (online()) host(restore(all.host.room), false); }));
   }
   if (fresh(all.guest)) {
-    list.push(button(`↩ Zurück in ${all.guest.code} als ${all.guest.name}`, () => { if (online() && takeProfile()) guest(all.guest.code, all.guest.token, true); }));
+    list.push(button(`↩ Zurück in ${shortCode(all.guest.code)} als ${all.guest.name}`, () => { if (online() && takeProfile()) guest(all.guest.code, all.guest.token, true); }));
   }
   $('resume').replaceChildren(...list);
 }
@@ -172,7 +172,7 @@ function countdown(match) {
 function onState(snapshot) {
   const before = last;
   last = snapshot;
-  $('code').textContent = snapshot.code;
+  $('code').textContent = shortCode(snapshot.code);
   screenMode(!!snapshot.players.find((p) => p.id === snapshot.me)?.screen);
   const local = !!session?.local;
   keepAwake(!!session?.isHost);
@@ -318,7 +318,7 @@ $('join-form').onsubmit = (event) => {
   if (!online() || !takeProfile()) return;
   const code = normalizeCode($('join-code').value);
   if (!code) {
-    $('error').textContent = 'Der Raumcode sieht so aus: SPIEL-K7QM';
+    $('error').textContent = 'Der Raumcode hat vier Zeichen, zum Beispiel K7QM.';
     return;
   }
   guest(code, newToken(), false);

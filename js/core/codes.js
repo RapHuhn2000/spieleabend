@@ -13,6 +13,9 @@ export function newCode(rnd = random) {
   return CODE_PREFIX + Array.from({ length: 4 }, () => ALPHABET[Math.floor(rnd() * ALPHABET.length)]).join('');
 }
 
+/** Was Menschen sehen und eintippen: nur die vier Zeichen. */
+export const shortCode = (code) => String(code).replace(CODE_PREFIX, '');
+
 /** Akzeptiert "k7qm", "spiel-K7QM", "SPIEL K7QM". Liefert null bei Unsinn. */
 export function normalizeCode(input) {
   const match = /^\s*(?:SPIEL)?[\s\-_]*([A-Z0-9]{4})\s*$/i.exec(String(input ?? ''));
