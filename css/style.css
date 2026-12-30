@@ -507,3 +507,11 @@ button.tile:hover:not(:disabled) { transform: scale(1.07); filter: brightness(1.
 .meme.wählbar:hover, .meme.wählbar:focus-visible { transform: scale(1.04); border-color: #fbbf24; }
 .meme.gewählt { border-color: #22c55e; }
 .meme-form { flex-wrap: wrap; justify-content: center; }
+
+/* Wo ist das? */
+.geo { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; width: 100%; }
+.geo[hidden] { display: none; }
+.geofoto, .geokarte { flex: 1 1 320px; min-width: 0; height: min(52vh, 480px); border-radius: 14px; border: 1px solid #334155; }
+.geofoto { object-fit: contain; background: #020617; }
+.geokarte { isolation: isolate; background: #0f172a; color: #e2e8f0; }
+.geokarte .leaflet-tile { filter: brightness(.7) saturate(.85); }

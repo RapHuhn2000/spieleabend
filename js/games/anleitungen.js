@@ -196,6 +196,12 @@ export default {
     'Danach werden alle Memes ohne Namen gezeigt und jede Person stimmt für eines – nicht für das eigene.',
     'Jede Stimme zählt 100 Punkte.',
   ],
+  geo: [
+    'Möglichst genau treffen, wo das Foto aufgenommen wurde.',
+    'Alle sehen dasselbe Foto und tippen auf der Karte auf den vermuteten Ort.',
+    'Mit „Hier ist es!“ wird der Tipp abgegeben.',
+    'Je näher am Ziel, desto mehr Punkte – höchstens 5000 pro Runde.',
+  ],
   galgen: [
     'Das geheime Wort erraten, bevor der Galgen fertig ist.',
     'Für jeden Buchstaben gibt es einen Strich.',

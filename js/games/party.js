@@ -3,6 +3,8 @@ import * as party from './logic/party.js';
 import * as zeichnen from './logic/zeichnen.js';
 import * as wortbombe from './logic/wortbombe.js';
 import * as meme from './logic/meme.js';
+import * as geo from './logic/geo.js';
+import { geoView } from './views/geo.js';
 import { turnOf } from './logic/kit.js';
 import * as ansicht from './views/party.js';
 import { ratenView, garticView } from './views/zeichnen.js';
@@ -26,6 +28,18 @@ const runden = (label, values, fallback) => option('rounds', label, values.map((
 const sekunden = (values, fallback) => option('seconds', 'Zeit', values.map((v) => [v, `${v} s`]), fallback);
 
 export default [
+  spiel(geo, 'geo', 'Wo ist das?', '🌍', 'Foto ansehen, auf der Karte tippen', 2, 10, geoView, {
+    ownClock: true,
+    bots: false,
+    timer: geo.timer,
+    expire: geo.expire,
+    clockKey: geo.clockKey,
+    options: [
+      { key: 'map', label: 'Karte', choices: [['welt', 'Welt'], ['europa', 'Europa'], ['deutschland', 'Deutschland']], default: 'welt' },
+      { key: 'rounds', label: 'Runden', choices: [[3, '3'], [5, '5'], [10, '10']], default: 5 },
+      { key: 'seconds', label: 'Ratezeit', choices: [[30, '30 s'], [60, '60 s'], [120, '120 s']], default: 60 },
+    ],
+  }),
   spiel(meme, 'meme', 'Meme-Schmiede', '🖼️', 'Bild, Spruch, Abstimmung', 3, 10, ansicht.memeView, {
     ownClock: true,
     timer: meme.timer,
