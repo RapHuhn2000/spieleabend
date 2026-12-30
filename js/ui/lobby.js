@@ -18,7 +18,8 @@ const ART = {
   poker: ['chip-100', 'chip-25', 'chip-500'], schocken: ['chip-schock', 'chip-schock'], schiffe: ['schiff-4'], knall: ['bombe'],
 };
 
-let openTab = 'alle';
+// Ohne Auswahl: die Kategorie des gewählten Spiels
+let openTab = null;
 let snapshotNow = null;
 let sendNow = null;
 let lastSettings = '';
@@ -27,7 +28,7 @@ const favorites = () => store.get('localStorage', FAVORITES) ?? [];
 const sizeText = (game) => (game.min === game.max ? `${game.min} Personen` : `${game.min}–${game.max} Personen`);
 
 function tabs() {
-  return [['alle', 'Alle'], ...(favorites().length ? [['favoriten', '★ Favoriten']] : []), ...CATEGORIES, ...TAGS.map(([key, title]) => [key, title])];
+  return [...(favorites().length ? [['favoriten', '★ Favoriten']] : []), ...CATEGORIES, ...TAGS.map(([key, title]) => [key, title])];
 }
 
 function visible(game) {
@@ -36,7 +37,6 @@ function visible(game) {
   if (size && (size < game.min || size > game.max)) return false;
   // Die Suche geht immer über alle Spiele
   if (words) return `${game.name} ${game.tagline}`.toLowerCase().includes(words);
-  if (openTab === 'alle') return true;
   if (openTab === 'favoriten') return favorites().includes(game.id);
   const tag = TAGS.find(([key]) => key === openTab);
   return tag ? tag[2].includes(game.id) : game.category === openTab;
@@ -71,6 +71,7 @@ function tile(game, chosen, isHost) {
 function paintGames() {
   const isHost = snapshotNow.me === snapshotNow.host;
   const box = $('games');
+  if (!tabs().some(([id]) => id === openTab)) openTab = getGame(snapshotNow.gameId)?.category ?? CATEGORIES[0][0];
   const key = JSON.stringify([snapshotNow.gameId, isHost, openTab, $('game-search').value, $('game-size').value, favorites()]);
   if (box.dataset.key === key && box.childElementCount) return;
   box.dataset.key = key;
