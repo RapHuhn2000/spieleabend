@@ -829,3 +829,20 @@ body.screen .game:focus-visible { transform: scale(1.05); }
 .flycard { position: fixed; z-index: 1500; display: grid; justify-items: center; gap: 6px; pointer-events: none; }
 .flycard b { white-space: nowrap; font-size: .7rem; padding: 2px 8px; border-radius: 999px; background: #000c; color: #fff; }
 .flycard .pcard { box-shadow: 0 10px 24px #000a; }
+
+/* ---------- Siegertreppchen ---------- */
+.podium { position: fixed; inset: 0; z-index: 34; display: grid; place-items: center; padding: 1rem; background: rgb(5 8 20 / .82); }
+.podium-box { width: min(34rem, 100%); max-height: 100%; overflow: auto; text-align: center; color: #f4f6ff; }
+.podium-title { font-size: 1.8rem; font-weight: 800; margin-bottom: 1rem; }
+.podium-stairs { display: flex; align-items: flex-end; justify-content: center; gap: .5rem; margin-bottom: 1rem; }
+.podium-column { flex: 1; min-width: 0; animation: podium-up .5s ease-out both; }
+.podium-column.p1 { animation-delay: .7s; }
+.podium-column.p2 { animation-delay: .35s; }
+.podium-names { font-weight: 700; font-size: 1.1rem; margin-bottom: .4rem; overflow-wrap: anywhere; }
+.podium-step { display: grid; place-items: center; font-size: 2.6rem; border-radius: .6rem .6rem 0 0; color: #1a1d2b; }
+.p1 .podium-step { height: 10rem; background: linear-gradient(#ffe08a, #e0a100); }
+.p2 .podium-step { height: 7rem; background: linear-gradient(#eef1f7, #9aa3b5); }
+.p3 .podium-step { height: 5rem; background: linear-gradient(#e9b384, #a5622d); }
+.podium-others { margin-bottom: 1rem; opacity: .85; }
+@keyframes podium-up { from { opacity: 0; transform: translateY(3rem); } }
+@media (prefers-reduced-motion: reduce) { .podium-column { animation: none; } }

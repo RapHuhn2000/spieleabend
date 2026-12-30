@@ -18,6 +18,48 @@ export function scoreOf(gameId, state, id) {
   return Number.isFinite(value) ? value : null;
 }
 
+// Wonach die Plätze hinter dem Sieger sortiert werden: größer ist besser
+const count = (s, id) => parseInt(s.tally?.[id], 10) || 0;
+const byScore = (s, id) => s.score?.[id];
+const byLives = (s, id) => s.lives?.[id];
+const PROGRESS = {
+  kniffel: (s, id) => totals(s.sheets[id]).total,
+  uno: (s, id) => (s.target ? s.points[id] : -s.sizes?.[id]),
+  maedn: (s, id) => s.pieces[id]?.reduce((sum, p) => sum + p + 1, 0),
+  halma: count, kaesekaestchen: count, schiffe: count, hitster: count,
+  leiterspiel: (s, id) => s.pos[id],
+  maumau: (s, id) => -count(s, id),
+  schwarzerpeter: (s, id) => -count(s, id),
+  schwimmen: byLives, maexchen: byLives, wortbombe: byLives,
+  schocken: (s, id) => -s.chips[id],
+  poker: (s, id) => s.chips[id],
+  phase10: (s, id) => s.phaseOf[id] * 100000 - s.score[id],
+  romme: (s, id) => -s.minus[id],
+  knall: (s, id) => s.wins[id],
+  skat: byScore, doppelkopf: byScore, schafkopf: byScore, geo: byScore, meme: byScore, cah: byScore,
+  slf: byScore, montagsmaler: byScore, skribbl: byScore, galgen: byScore,
+};
+
+/**
+ * Plätze für das Siegertreppchen: [{ place, ids }]. Sieger teilen sich Platz 1, danach zählt der Spielstand.
+ * Ohne Sieger (unentschieden oder gemeinsam gespielt) gibt es kein Treppchen.
+ */
+export function podium(gameId, state, players) {
+  const winners = winnersOf(gameId, state).filter((id) => players.includes(id));
+  if (!winners.length) return [];
+  const value = (id) => { const v = PROGRESS[gameId]?.(state, id); return Number.isFinite(v) ? v : -Infinity; };
+  const rest = players.filter((id) => !winners.includes(id)).sort((a, b) => value(b) - value(a));
+  const places = [{ place: 1, ids: winners }];
+  let taken = winners.length;
+  for (const id of rest) {
+    const last = places[places.length - 1];
+    if (last.place > 1 && value(last.ids[0]) === value(id)) last.ids.push(id);
+    else places.push({ place: taken + 1, ids: [id] });
+    taken += 1;
+  }
+  return places;
+}
+
 // Bei diesen Spielen sind Punkte Strafpunkte
 const LOWER_IS_BETTER = ['phase10'];
 

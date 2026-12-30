@@ -3,6 +3,7 @@ import { $, el, store } from './ui/dom.js';
 import { play } from './ui/sound.js';
 import { initSettings } from './ui/settings.js';
 import { toast, confetti } from './ui/effects.js';
+import { showPodium, closePodium } from './ui/podium.js';
 import { renderLobby } from './ui/lobby.js';
 import './ui/tilt.js';
 import './ui/fit.js';
@@ -192,11 +193,13 @@ function onState(snapshot) {
     $('game').dataset.game = snapshot.match.gameId;
     if (snapshot.match.state.over) count(snapshot);
     countdown(snapshot.match);
+    showPodium(snapshot.match, snapshot.players);
     $('to-lobby').hidden = !session?.isHost;
     $('again').hidden = !session?.isHost || !snapshot.match.state.over;
   } else {
     router.close();
     countdown(null);
+    closePodium();
     renderLobby(snapshot, send);
   }
 }

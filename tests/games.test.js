@@ -410,3 +410,12 @@ test('Hausregeln: Mau-Mau, Dame, Mühle, Leiterspiel', () => {
 
   assert.equal(getGame('muehle').create(['a', 'b'], Math.random, { fly: 0 }).fly, false);
 });
+
+test('Siegertreppchen: Plätze nach Spielstand, ohne Sieger keins', async () => {
+  const { podium } = await import('../js/core/stats.js');
+  const state = { winners: ['b'], phaseOf: { a: 4, b: 10, c: 4, d: 2 }, score: { a: 50, b: 0, c: 20, d: 0 } };
+  assert.deepEqual(podium('phase10', state, ['a', 'b', 'c', 'd']),
+    [{ place: 1, ids: ['b'] }, { place: 2, ids: ['c'] }, { place: 3, ids: ['a'] }, { place: 4, ids: ['d'] }]);
+  assert.deepEqual(podium('schach', { winners: ['a'] }, ['a', 'b']), [{ place: 1, ids: ['a'] }, { place: 2, ids: ['b'] }]);
+  assert.deepEqual(podium('schach', { winners: [] }, ['a', 'b']), []);
+});
