@@ -53,6 +53,12 @@ function move(event) {
   let score = Infinity;
   for (const node of all) {
     const [nx, ny] = middle(node);
+    // Weggescrolltes aus einer anderen Liste liegt nur rechnerisch daneben
+    const list = node.closest('#games, #game-tabs');
+    if (list && !list.contains(active)) {
+      const box = list.getBoundingClientRect();
+      if (nx < box.left || nx > box.right || ny < box.top || ny > box.bottom) continue;
+    }
     const ahead = (nx - x) * way[0] + (ny - y) * way[1];
     if (node === active || ahead <= 4) continue;
     const aside = Math.abs((nx - x) * way[1]) + Math.abs((ny - y) * way[0]);
