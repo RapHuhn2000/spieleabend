@@ -9,7 +9,7 @@ const onOff = (key, label, standard) => choice(key, label, [[0, 'aus'], [1, 'an'
 export default {
   id: 'strassen',
   category: 'brett',
-  name: 'Straßenkönig',
+  name: 'Monopoly',
   emoji: '👑',
   tagline: 'Kaufen, bauen, Miete kassieren',
   min: 2,

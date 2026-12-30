@@ -232,7 +232,7 @@ export const strassenView = standard(() => {
     });
     const middle = el('div', 'sk-middle');
     const head = el('div', 'sk-head-line');
-    head.append(el('span', 'sk-emblem', emblem), el('b', 'sk-title', 'Straßenkönig'), el('span', 'sk-theme', BOARD_NAMES[state.rules.board]));
+    head.append(el('span', 'sk-emblem', emblem), el('b', 'sk-title', 'Monopoly'), el('span', 'sk-theme', BOARD_NAMES[state.rules.board]));
     const facts = [`Runde ${state.round}${state.rules.rounds ? `/${state.rules.rounds}` : ''}`];
     if (state.rules.parking) facts.push(`Jackpot ${state.pot} €`);
     head.append(el('small', '', facts.join(' · ')));

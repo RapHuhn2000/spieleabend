@@ -30,7 +30,7 @@ const runden = (label, values, fallback) => option('rounds', label, values.map((
 const sekunden = (values, fallback) => option('seconds', 'Zeit', values.map((v) => [v, `${v} s`]), fallback);
 
 export default [
-  spiel(knall, 'knall', 'Knallkiste', '🧨', 'Laufen, legen, in Deckung', 2, 10, knallView, {
+  spiel(knall, 'knall', 'Bomberman', '🧨', 'Laufen, legen, in Deckung', 2, 10, knallView, {
     ownClock: true,
     bots: false,
     step: knall.step,
@@ -38,7 +38,7 @@ export default [
     clockKey: knall.clockKey,
     options: [{ key: 'goal', label: 'Siege zum Gewinnen', choices: [[1, '1'], [3, '3'], [5, '5']], default: 3 }],
   }),
-  spiel(geo, 'geo', 'Wo ist das?', '🌍', 'Foto ansehen, auf der Karte tippen', 2, 10, geoView, {
+  spiel(geo, 'geo', 'GeoGuessr', '🌍', 'Foto ansehen, auf der Karte tippen', 2, 10, geoView, {
     ownClock: true,
     bots: false,
     timer: geo.timer,
@@ -50,7 +50,7 @@ export default [
       { key: 'seconds', label: 'Ratezeit', choices: [[30, '30 s'], [60, '60 s'], [120, '120 s']], default: 60 },
     ],
   }),
-  spiel(meme, 'meme', 'Meme-Schmiede', '🖼️', 'Bild, Spruch, Abstimmung', 3, 10, ansicht.memeView, {
+  spiel(meme, 'meme', 'Make it Meme', '🖼️', 'Bild, Spruch, Abstimmung', 3, 10, ansicht.memeView, {
     ownClock: true,
     timer: meme.timer,
     expire: meme.expire,
@@ -60,7 +60,7 @@ export default [
       { key: 'seconds', label: 'Schreibzeit', choices: [[60, '60 s'], [90, '90 s'], [150, '150 s']], default: 90 },
     ],
   }),
-  spiel(wortbombe, 'wortbombe', 'Wortbombe', '💣', 'Schnell ein Wort, bevor es knallt', 2, 10, ansicht.bombeView, {
+  spiel(wortbombe, 'wortbombe', 'Bombparty', '💣', 'Schnell ein Wort, bevor es knallt', 2, 10, ansicht.bombeView, {
     bots: false,
     ownClock: true,
     hideClock: true,
