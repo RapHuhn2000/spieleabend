@@ -75,7 +75,7 @@ Voreingestellt ist jeweils „Original“. Die Regeln stehen im Spiel unter „A
 | Doppelkopf | Turnierregeln nach [pagat.com](https://www.pagat.com/schafk/doko.html), ohne Pflichtsolo | ohne Ansagen und Sonderpunkte |
 | Skat | Reizfolge Geben – Hören – Sagen | reihum bieten |
 | Schocken | [Wikibooks](https://de.wikibooks.org/wiki/W%C3%BCrfelspiele/_Schocken), verbreitete Variante (zwei Hälften und Finale) | eine Hälfte |
-| Kniffel | ohne Extrabonus | 50 Punkte je weiterem Kniffel (Hausregel) |
+| Kniffel | 50 Punkte je weiterem Kniffel ([Wikipedia](https://de.wikipedia.org/wiki/Kniffel)) | ohne Bonus |
 | UNO | ohne Stapeln; Wertung bis 200 oder 500 wählbar | +2 stapeln |
 
 ## Weitere Betriebsarten

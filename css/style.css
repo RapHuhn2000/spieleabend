@@ -744,7 +744,7 @@ body.local .chat, body.local #code, body.local #copy, body.local .qr { display: 
 .calm *, .calm *::before, .calm *::after { animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 @media (max-width: 460px) { header { flex-wrap: wrap; } header .logo { font-size: 1rem; } header .btn { padding: 6px 9px; min-height: 40px; white-space: nowrap; } }
 /* Übereinander geschobene Karten: Wert links oben, damit auch die 10 lesbar bleibt */
-.hand.tight > .pcard:not(.p10):not(:last-child) { align-items: flex-start; justify-content: flex-start; padding: 6px 0 0 3px; font-size: 18px; letter-spacing: -1.5px; }
+.hand.tight > .pcard:not(.p10):not(:last-child) { align-items: flex-start; justify-content: flex-start; padding: 6px 0 0 1px; font-size: 16px; letter-spacing: -2px; }
 #help-steps { list-style: none; padding-left: 0; }
 #help-steps li { margin-bottom: 8px; }
 #help-steps strong { color: var(--gold); }
