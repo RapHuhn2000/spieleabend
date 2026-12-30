@@ -15,13 +15,14 @@ spielesammlung/
 │   ├── core/             reine Logik (ohne DOM)
 │   │   ├── room.js       Raum, Rechte, Chat, Spielstart
 │   │   ├── router.js     lädt das passende Spielmodul
+│   │   ├── stats.js      Statistik und Erfolge
 │   │   └── codes.js      Raumcodes
 │   ├── net/              nur Netzwerk
 │   │   ├── config.js
 │   │   ├── host.js
 │   │   └── guest.js
 │   ├── ui/               nur Darstellung
-│   │   ├── dom.js  lobby.js  chat.js  help.js  die.js  effects.js  sound.js
+│   │   ├── dom.js  lobby.js  chat.js  help.js  die.js  effects.js  sound.js  settings.js  stats.js
 │   └── games/
 │       ├── registry.js      Liste aller 35 Spiele
 │       ├── anleitungen.js   Kurzregeln je Spiel
@@ -56,17 +57,30 @@ Arbeitsstand der Überarbeitung: [MODERNIZATION_PROGRESS.md](MODERNIZATION_PROGR
 
 ## Grenzen
 
-- Schließt der Gastgeber den Tab, ist der Raum weg (Neuladen geht).
+- Der Gastgeber führt den Spielstand. Schließt er den Tab, kann er den Raum sechs Stunden lang auf demselben Gerät fortsetzen.
 - Manche Mobilfunk- und Firmennetze blockieren WebRTC.
-- Wer einen Raumcode errät (4 Zeichen), kann beitreten; der Gastgeber kann Personen entfernen oder den Raum schließen.
+- Raumcodes haben 4 Zeichen. Wer einen errät, kann beitreten; der Gastgeber kann Personen entfernen (sie bleiben draußen) oder den Raum schließen.
 - Hitster holt 30-Sekunden-Hörproben über die iTunes-Suche von Apple; dafür braucht der Gastgeber Internet.
 - Ohne Bots: Montagsmaler, Skribbl.io, Gartic Phone, Codenames.
-- Vereinfacht: Schocken (eine Hälfte), Skat (Reizen), Doppelkopf (keine Hochzeit, Ansagen, Sonderpunkte), Rommé (Auslage automatisch, eine Runde).
+- Statistiken liegen nur im Browser des jeweiligen Geräts.
+- Vereinfacht: Skat ohne angesagtes Schneider, Schwarz und Ouvert; Doppelkopf ohne Pflichtsolo und Soli zur Wahl; Rommé sucht die Auslage selbst aus.
 - Mehrere Spielnamen sind Marken. Vor einer Veröffentlichung umbenennen oder das Risiko bewusst tragen.
+
+## Regelmodi
+
+Voreingestellt ist jeweils „Original“. Die Regeln stehen im Spiel unter „Anleitung“.
+
+| Spiel | Grundlage | zweiter Modus |
+|---|---|---|
+| Doppelkopf | Turnierregeln nach [pagat.com](https://www.pagat.com/schafk/doko.html), ohne Pflichtsolo | ohne Ansagen und Sonderpunkte |
+| Skat | Reizfolge Geben – Hören – Sagen | reihum bieten |
+| Schocken | [Wikibooks](https://de.wikibooks.org/wiki/W%C3%BCrfelspiele/_Schocken), verbreitete Variante (zwei Hälften und Finale) | eine Hälfte |
+| Kniffel | ohne Extrabonus | 50 Punkte je weiterem Kniffel (Hausregel) |
+| UNO | ohne Stapeln; Wertung bis 200 oder 500 wählbar | +2 stapeln |
 
 ## Weitere Betriebsarten
 
 - **Fernseher:** Der Raum wird auf dem großen Bildschirm eröffnet, der selbst nicht mitspielt. Beitreten per QR-Code.
 - **Ein Handy für alle:** ohne Internet, das Gerät wird herumgereicht (nach dem ersten Aufruf, als App installierbar).
 
-Fremde Dienste: PeerJS (Vermittlung), Tailwind, Leaflet und qrcode-generator (CDN), Kartenkacheln von OpenStreetMap, Fotos aus der Wikipedia.
+Fremde Dienste: PeerJS (Vermittlung), Tailwind, Leaflet und qrcode-generator (CDN), Kartenkacheln von OpenStreetMap, Fotos aus der Wikipedia, Hörproben über die iTunes-Suche.

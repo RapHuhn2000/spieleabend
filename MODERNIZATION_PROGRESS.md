@@ -11,14 +11,26 @@
 
 ## Erledigt
 - Schritt 1: Rückkehr nach geschlossenem Tab (Gast und Gastgeber), längere Raumcodes, Begrenzung unangemeldeter Verbindungen, veraltete und doppelte Züge verworfen, Entfernte bleiben draußen, alte Spielstände werden verworfen, Bildschirm des Gastgebers bleibt an.
-- Schritt 2: `tests/robust.test.js` (unsinnige und fremde Züge, jede Einstellung, fremde Handkarten). 71 Tests dort, keine Fehler gefunden.
+- Schritt 2: `tests/robust.test.js` (unsinnige und fremde Züge, jede Einstellung, fremde Handkarten).
+- Schritt 3: Original-/Party-Modus für Schocken, Skat, Doppelkopf, Kniffel, UNO; UNO-Wertung; Rommé über mehrere Runden; Anleitungen angepasst, Fenster zeigt Personenzahl und Einstellungen.
+- Schritt 4: Statistik und Erfolge je Gerät, Rangliste, Löschen; Abbrüche zählen nicht, jede Runde nur einmal.
+- Schritt 5: Suche, Filter nach Personenzahl, weitere Reiter, Favoriten, Vorschaubilder, „Bereit“-Anzeige, Designvariablen.
+- Schritt 6: Einstellungen für Ton, Lautstärke, Geräusche, Hinweise, Musik, Animationen.
 - Figuren, Chips, Schiffe als gerenderte Grafiken; Leiterspiel neu gezeichnet; Handkarten in einer Reihe.
 
+## Geprüft (30.12.2026)
+- `npm test`: 137 bestanden, 0 fehlgeschlagen.
+- Zwei Tabs über PeerJS (lokaler Server): Beitritt, Bereit, Züge beider Seiten, Neuladen Gast und Gastgeber; Knöpfe zum Fortsetzen erscheinen nach geschlossenem Tab.
+- Alle 35 Spiele bei 360 px mit höchster Personenzahl: laden ohne Fehler, kein seitliches Scrollen.
+- Statistik nach einer Runde am gemeinsamen Gerät.
+
 ## Offen
-- Punkte 3–7. Zwei-Tab-Prüfung von Schritt 1 im Browser steht noch aus.
-- Neue Spiele: erst nach 1–7, vorerst nur Vorschläge.
+- Nicht geprüft: Fortsetzen nach geschlossenem Tab bis zum Ende (Browser-Tabs gingen während der Prüfung verloren), alle Spiele bei 768/1400 px nach den letzten Änderungen, Fernseher-Modus, Ton hörbar, echte Handys, Fire TV.
+- Regeln der übrigen Spiele nicht erneut Zeile für Zeile gegen Quellen geprüft.
+- Skat ohne Schneider-/Schwarz-Ansage und Ouvert; Doppelkopf ohne Pflichtsolo und Wahlsoli; Rommé ohne eigene Auswahl der Auslage und ohne Jokertausch.
+- Seitenübergänge und spieleigene Animationen wurden in diesem Durchgang nicht erweitert.
+- Bibliotheken (Tailwind, PeerJS u. a.) kommen weiter vom CDN.
+- Neue Spiele nur als Vorschlag: Mau-Mau-Turnier, Wizard-artiges Stichspiel mit eigenem Namen, Kniffel-Block für echte Würfel, Quizduell mit eigenen Fragen.
 
 ## Bekannt
-- Nicht auf echten Handys oder Fire TV geprüft.
 - Hitster mit vielen Personen braucht Scrollen.
-- Cards Against Humanity trennt lange Wörter unschön.
