@@ -31,7 +31,14 @@ export function actorsOf(game, state) {
 }
 
 // Die Zugzeit startet neu, wenn dieser Schlüssel wechselt – nicht bei jedem Klick
-const clockKey = (game, state) => (game.clockKey ? game.clockKey(state) : `${actorsOf(game, state).join()}|${state.phase ?? ''}`);
+// Wer allein dran ist, bekommt bei jedem neuen Zug neue Zeit, auch wenn er nach „Aussetzen“ gleich wieder dran ist
+const clockKey = (game, state) => {
+  if (game.clockKey) return game.clockKey(state);
+  const actors = actorsOf(game, state);
+  // turns zählt nur echte Zugwechsel, nicht einzelne Aktionen wie Würfeln oder Ziehen
+  const move = actors.length === 1 ? `${state.round ?? ''}.${state.turns ?? ''}` : '';
+  return `${actors.join()}|${state.phase ?? ''}|${move}`;
+};
 const secondsOf = (game, match) => game.timer?.(match.state) ?? match.limit ?? 0;
 
 function setState(match, state) {

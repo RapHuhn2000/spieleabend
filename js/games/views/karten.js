@@ -342,6 +342,10 @@ function meldView({ face, extra, accepts, ends, canLay, aside, victims, staging 
         }));
       }
       if (hint) keep.append(el('p', 'goal', hint));
+      // Vorher sagen, wenn die Aussetzen-Karte gerade nichts bewirkt
+      if (mine && state.drawn && victims && state.hand[chosen]?.skip && !victims(ctx, state.hand[chosen]).length) {
+        keep.append(el('p', 'goal', '⚠️ Gerade setzt niemand aus: zweimal hintereinander geht nicht.'));
+      }
       if (mine && state.drawn && chosen !== null) keep.append(act(el('button', 'btn primary', 'Abwerfen'), () => discard(chosen)));
       if (mine && skipping !== null) {
         keep.append(el('p', 'goal', 'Wer muss aussetzen?'));

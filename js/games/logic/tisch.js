@@ -315,6 +315,7 @@ export const maumau = (() => {
         if (card.r === '7') { take(s, nextId, 2, rnd); s.msg = `{${nextId}} zieht 2.`; }
         if (card.r === '8') { steps = 2; s.msg = `{${nextId}} setzt aus.`; }
         s.turn = (s.turn + steps) % s.order.length;
+        s.turns = (s.turns ?? 0) + 1;
       } else if (move?.type === 'draw' && !s.drawn) {
         // Nach dem Ziehen darf nur die gezogene Karte noch gelegt werden
         if (take(s, id, 1, rnd) && fits(s, hand[hand.length - 1])) s.drawn = true;

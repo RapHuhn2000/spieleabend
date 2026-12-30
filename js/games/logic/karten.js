@@ -237,7 +237,7 @@ export const phase10 = (() => {
           if (victim) {
             s.skipped.push(victim);
             s.msg = `{${victim}} muss aussetzen.`;
-          } else s.msg = 'Niemand kann gerade aussetzen.';
+          } else s.msg = 'Die Aussetzen-Karte verfällt: zweimal hintereinander setzt niemand aus.';
         }
         if (!hand.length) finishRound(s, id, rnd);
         else nextTurn(s, rnd);

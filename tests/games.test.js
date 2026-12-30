@@ -350,3 +350,17 @@ test('Phase 10: eigene Anordnung bestimmt, wofür der Joker steht', () => {
   assert.equal(phase10.check(hand, needs, [[0, 1, 2, 2]]), null);
   assert.equal(phase10.suggest(hand, needs)[0].length, 4);
 });
+
+test('Phase 10: Aussetzen zu zweit gibt demselben Platz einen neuen Zug mit neuem Zähler', () => {
+  const game = getGame('phase10');
+  const s = game.create(['a', 'b'], () => 0.5);
+  s.turn = 0; s.drawn = true; s.blocked = []; s.skipped = [];
+  s.hands.a = [{ skip: true }, { skip: true }, { n: 1, c: 0 }];
+  const next = game.action(s, 'a', { type: 'discard', i: 0 }, () => 0.5);
+  assert.equal(next.turn, 0);
+  assert.ok(next.turns > s.turns);
+  next.drawn = true;
+  const again = game.action(next, 'a', { type: 'discard', i: 0 }, () => 0.5);
+  assert.equal(again.turn, 1);
+  assert.match(again.msg, /verfällt/);
+});

@@ -50,6 +50,7 @@ export const turnOf = (state) => (state.over ? null : state.order[state.turn]);
 const step = (s, count = 1) => {
   const n = s.order.length;
   s.turn = (((s.turn + s.dir * count) % n) + n) % n;
+  s.turns = (s.turns ?? 0) + 1;
   s.drawn = false;
 };
 
