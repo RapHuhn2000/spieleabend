@@ -1,5 +1,6 @@
 // Kleine Effekte: Hinweis, Konfetti, fliegende Reaktionen. Alles räumt sich per Timer selbst auf.
 import { $, el } from './dom.js';
+import { calm } from './settings.js';
 
 let toastTimer = 0;
 
@@ -12,7 +13,7 @@ export function toast(text) {
 }
 
 export function confetti(count = 140) {
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (calm()) return;
   const colors = ['#ff4d6d', '#ffc53d', '#2ec4a6', '#7aa8ff', '#ffffff'];
   for (let i = 0; i < count; i++) {
     const piece = el('i', 'confetti');

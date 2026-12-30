@@ -16,25 +16,44 @@ const NOISE = {
   roll: [[0, 0.05, 1500, 0.09], [0.07, 0.045, 1900, 0.07], [0.15, 0.05, 1300, 0.08], [0.24, 0.07, 1700, 0.06]],
 };
 
+// Welcher Ton zu welcher Gruppe gehört; jede lässt sich einzeln abschalten
+const GROUPS = { join: 'alerts', chat: 'alerts', turn: 'alerts' };
+const DEFAULTS = { volume: 80, effects: true, alerts: true, music: false };
+
 let context = null;
+let master = null;
 let muted = store.get('localStorage', 'spa-muted') === true;
+const prefs = { ...DEFAULTS, ...store.get('localStorage', 'spa-sound') };
 
 // Browser erlauben Ton erst nach einer Berührung oder einem Klick
 function unlock() {
   const Audio = window.AudioContext || window.webkitAudioContext;
   if (!Audio) return;
-  context ??= new Audio();
+  if (!context) {
+    context = new Audio();
+    master = context.createGain();
+    master.gain.value = prefs.volume / 100;
+    master.connect(context.destination);
+    setInterval(music, 4000);
+  }
   if (context.state === 'suspended') context.resume();
 }
-addEventListener('pointerdown', unlock);
-addEventListener('keydown', unlock);
+globalThis.addEventListener?.('pointerdown', unlock);
+globalThis.addEventListener?.('keydown', unlock);
 
 export const isMuted = () => muted;
 
-export function toggleMute() {
-  muted = !muted;
-  store.set('localStorage', 'spa-muted', muted);
-  return muted;
+export const soundPrefs = () => ({ ...prefs, muted });
+
+export function setSound(key, value) {
+  if (key === 'muted') {
+    muted = value;
+    store.set('localStorage', 'spa-muted', muted);
+    return;
+  }
+  prefs[key] = value;
+  store.set('localStorage', 'spa-sound', prefs);
+  if (master) master.gain.value = prefs.volume / 100;
 }
 
 function envelope(at, length, level) {
@@ -42,7 +61,7 @@ function envelope(at, length, level) {
   gain.gain.setValueAtTime(0.0001, at);
   gain.gain.exponentialRampToValueAtTime(level, at + 0.012);
   gain.gain.exponentialRampToValueAtTime(0.0001, at + length);
-  gain.connect(context.destination);
+  gain.connect(master);
   return gain;
 }
 
@@ -50,7 +69,7 @@ let noise = null;
 const lastPlayed = {};
 
 export function play(name) {
-  if (muted || !context || context.state !== 'running') return;
+  if (muted || !prefs[GROUPS[name] ?? 'effects'] || !context || context.state !== 'running') return;
   // Derselbe Ton nicht mehrmals auf einmal
   if (context.currentTime - (lastPlayed[name] ?? -1) < 0.15) return;
   lastPlayed[name] = context.currentTime;
@@ -79,4 +98,26 @@ export function play(name) {
     source.start(at);
     source.stop(at + length + 0.02);
   }
+}
+
+// Eigene, ruhige Hintergrundmusik: vier weiche Akkorde im Wechsel
+const CHORDS = [[220, 261.6, 329.6], [174.6, 220, 261.6], [261.6, 329.6, 392], [196, 246.9, 293.7]];
+let chord = 0;
+
+function music() {
+  // Nicht über die Songs von Hitster spielen und nicht im Hintergrund
+  if (muted || !prefs.music || context.state !== 'running' || document.hidden || document.querySelector('#game audio')) return;
+  const at = context.currentTime;
+  CHORDS[chord++ % CHORDS.length].forEach((frequency, i) => {
+    const oscillator = context.createOscillator();
+    const gain = context.createGain();
+    oscillator.type = 'sine';
+    oscillator.frequency.value = frequency;
+    gain.gain.setValueAtTime(0.0001, at);
+    gain.gain.linearRampToValueAtTime(0.012, at + 1.2 + i * 0.3);
+    gain.gain.linearRampToValueAtTime(0.0001, at + 4.6);
+    oscillator.connect(gain).connect(master);
+    oscillator.start(at);
+    oscillator.stop(at + 4.7);
+  });
 }

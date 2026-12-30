@@ -1,5 +1,6 @@
 // Bewegung für alle Spielfelder: Karten fliegen, Steine gleiten, Neues ploppt auf.
 // Vor dem Neuzeichnen capture(), danach play() – die Ansichten selbst wissen davon nichts.
+import { calm } from './settings.js';
 
 import { fitHands } from './fit.js';
 
@@ -87,7 +88,7 @@ export function motion(root) {
       before = measure();
     },
     play() {
-      if (!before || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      if (!before || calm()) return;
       const pool = before;
       // Erst die Hände zusammenschieben, sonst wird an der falschen Stelle gemessen
       fitHands();

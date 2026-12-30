@@ -739,3 +739,7 @@ body.local .chat, body.local #code, body.local #copy, body.local .qr { display: 
 @media (max-width: 520px) { #game-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } }
 .answers .bigcard { hyphens: auto; overflow-wrap: break-word; }
 @media (max-width: 520px) { .answers:has(> :nth-child(4)) .bigcard { font-size: .9rem; padding-left: 8px; padding-right: 8px; } }
+.setting input[type="checkbox"] { width: 24px; height: 24px; accent-color: var(--mint); }
+.setting input[type="range"] { accent-color: var(--mint); }
+.calm *, .calm *::before, .calm *::after { animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+@media (max-width: 460px) { header { flex-wrap: wrap; } header .logo { font-size: 1rem; } header .btn { padding: 6px 9px; min-height: 40px; white-space: nowrap; } }

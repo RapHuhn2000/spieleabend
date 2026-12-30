@@ -1,6 +1,7 @@
 // Verdrahtung: Startseite, Sitzung (Gastgeber oder Gast), Lobby, Chat, Router.
 import { $, el, store } from './ui/dom.js';
-import { play, toggleMute, isMuted } from './ui/sound.js';
+import { play } from './ui/sound.js';
+import { initSettings } from './ui/settings.js';
 import { toast, confetti } from './ui/effects.js';
 import { renderLobby } from './ui/lobby.js';
 import './ui/tilt.js';
@@ -349,16 +350,11 @@ $('copy').onclick = async () => {
   }
 };
 
-const paintMute = () => {
-  $('mute').textContent = isMuted() ? '🔇' : '🔊';
-  $('mute').setAttribute('aria-pressed', isMuted());
-};
-$('mute').onclick = () => { toggleMute(); paintMute(); };
+initSettings();
 
 /* ---------- Start ---------- */
 $('name').value = profile.name;
 renderPickers();
-paintMute();
 
 const invited = normalizeCode(new URLSearchParams(location.search).get('raum'));
 if (invited) $('join-code').value = invited;

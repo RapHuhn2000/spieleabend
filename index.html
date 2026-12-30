@@ -39,7 +39,7 @@
     <h1 class="logo">🎲 Spieleabend</h1>
     <div class="flex gap-2">
       <button id="open-stats" class="btn ghost" type="button" aria-label="Statistik">📊</button>
-      <button id="mute" class="btn ghost" type="button" aria-label="Ton an oder aus">🔊</button>
+      <button id="mute" class="btn ghost" type="button" aria-label="Ton und Bewegung">🔊</button>
       <button id="to-lobby" class="btn ghost" type="button" hidden>Zur Lobby</button>
       <button id="leave" class="btn ghost" type="button" hidden>Verlassen</button>
     </div>
@@ -159,6 +159,17 @@
     <div id="stats-body"></div>
     <button id="stats-delete" class="btn w-full mt-3" type="button">Alles löschen</button>
     <form method="dialog"><button class="btn primary w-full mt-2">Schließen</button></form>
+  </dialog>
+
+  <dialog id="settings-dialog" class="help" aria-labelledby="settings-title">
+    <h2 id="settings-title">⚙️ Ton und Bewegung</h2>
+    <label class="setting"><span>Ton an</span><input id="set-sound" type="checkbox"></label>
+    <label class="setting"><span>Lautstärke</span><input id="set-volume" type="range" min="0" max="100" step="5"></label>
+    <label class="setting"><span>Spielgeräusche</span><input id="set-effects" type="checkbox"></label>
+    <label class="setting"><span>Hinweise (dran, Chat, Beitritt)</span><input id="set-alerts" type="checkbox"></label>
+    <label class="setting"><span>Ruhige Hintergrundmusik</span><input id="set-music" type="checkbox"></label>
+    <label class="setting"><span>Animationen</span><input id="set-motion" type="checkbox"></label>
+    <form method="dialog"><button class="btn primary w-full mt-3">Schließen</button></form>
   </dialog>
 
   <div id="toast" class="toast" role="status" hidden></div>
