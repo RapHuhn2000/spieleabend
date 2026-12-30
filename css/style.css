@@ -632,3 +632,82 @@ body.local .chat, body.local #code, body.local #copy, body.local .qr { display: 
 .tiles.chess .tile, .tiles.check .tile { overflow: visible; position: relative; }
 .tiles .chessman { position: absolute; left: 8%; bottom: 6%; width: 84%; height: 108%; pointer-events: none; overflow: visible; }
 .tiles .checker { width: 92%; height: 92%; pointer-events: none; }
+
+/* ---------- Gerenderte Figuren ---------- */
+.tiles.chess .tile, .tiles.check .tile, .tiles.ladder .tile { overflow: visible; position: relative; }
+.tiles .chessman { position: absolute; left: 0; bottom: 4%; width: 100%; height: 150%; object-fit: contain; object-position: bottom; pointer-events: none; }
+.tiles .checker { position: relative; width: 96%; aspect-ratio: 1; pointer-events: none; display: block; }
+.checker img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.checker.king img + img { translate: 0 -16%; }
+.checker b { position: absolute; left: 0; right: 0; top: 4%; text-align: center; font-size: 1.1em; line-height: 1; color: #ffe07a; text-shadow: 0 1px 3px #000; }
+.tiles.four img.disc { width: 100%; height: 100%; object-fit: contain; box-shadow: none; filter: none; border-radius: 50%; scale: 1.08; }
+.board .stone { filter: none; }
+.peg { pointer-events: none; }
+.tiles.ladder { position: relative; }
+.tiles.ladder .tile.field { place-items: start; padding: 2px 3px; font-size: clamp(9px, 2.4vw, 14px); line-height: 1; text-shadow: none; }
+.tiles.ladder .tile.up { background: #cfe8b8; }
+.tiles.ladder .tile.down { background: #f3c3b6; }
+.jumps { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; filter: drop-shadow(0 2px 2px #0007); }
+.jumps .holm { stroke: #8a5a2b; stroke-width: 1.1; stroke-linecap: round; }
+.jumps .sprosse { stroke: #b98246; stroke-width: .9; }
+.jumps .schlange { fill: none; stroke: #2f9e58; stroke-width: 3; stroke-linecap: round; }
+.jumps .muster { fill: none; stroke: #ffe27a; stroke-width: 1; stroke-dasharray: .6 2.6; }
+.jumps .kopf { fill: #23804a; }
+.tiles.ladder .pawn { position: absolute; z-index: 2; left: 8%; bottom: 8%; width: 84%; height: 130%; object-fit: contain; object-position: bottom; aspect-ratio: auto; box-shadow: none; border-radius: 0; pointer-events: none; }
+.tiles.ladder .pawn + .pawn { left: 28%; bottom: 2%; transform: none; }
+.tiles.ladder .pawn + .pawn + .pawn { left: -10%; bottom: 0; }
+.tiles.water { position: relative; }
+.tiles.water .tile { z-index: 0; }
+.tiles.water .tile.ship { background: #1e4a78; }
+.tiles.water .tile.sunk { background: #7a1f2b; }
+.ship-model { position: absolute; z-index: 1; pointer-events: none; object-fit: fill; margin: 0; }
+.tiles.water .tile:not(:empty) { z-index: 2; background-color: transparent; }
+.tiles.water .tile.sunk:not(:empty) { background-color: #7a1f2b55; }
+.tiles.water { background-color: #17406b; }
+.tiles.water .tile:not(:empty):not(.sunk) { background-color: transparent; }
+.tiles.water .tile:not(:empty) { display: grid; place-items: center; line-height: 1; padding: 0; overflow: hidden; }
+.sea.small .tiles.water .tile { font-size: clamp(8px, 2.4vw, 13px); }
+.bombchen img { width: 100%; height: 100%; object-fit: contain; }
+
+/* ---------- Tisch mit Chips ---------- */
+.seats { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 6px; width: 100%; }
+.seat { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 2px; padding: 5px 3px; border-radius: 14px; background: #0004; border-top: 4px solid var(--c); font-size: .78rem; min-width: 0; }
+.seat b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.seat.turn { box-shadow: 0 0 0 2px var(--mint); background: #0006; }
+.seat.out { opacity: .5; }
+.seat .sum { font-weight: 800; }
+.seat .bet { display: flex; align-items: center; gap: 4px; color: var(--gold); font-weight: 800; }
+.chips { display: inline-flex; align-items: flex-end; justify-content: center; gap: 1px; min-height: 26px; }
+.chips .pile { display: flex; flex-direction: column-reverse; align-items: center; }
+.chips img { width: 26px; height: 26px; }
+.chips img + img { margin-bottom: -22px; }
+.bet .chips img, .seat .bet .chips { min-height: 0; }
+.bet .chips img { width: 18px; height: 18px; }
+.bet .chips img + img { margin-bottom: -16px; }
+.pot { display: flex; justify-content: center; width: 100%; }
+.pot .chips img { width: 40px; height: 40px; }
+.pot .chips img + img { margin-bottom: -34px; }
+.stage:has(.seats) ~ .scores { display: none; }
+
+/* ---------- Platz auf kleinen und großen Schirmen ---------- */
+.hand, .hand.sortable { flex-wrap: nowrap; justify-content: center; width: 100%; max-width: 100%; }
+.hand > *, .hand.sortable .pcard, .hand.sortable .pcard.p10 { flex: 0 0 auto; min-width: 0; }
+.hand.tight .pcard { align-items: flex-start; padding-left: 4px; justify-content: flex-start; padding-top: 6px; }
+.hand.tight .pcard.p10 { align-items: center; justify-content: center; padding: 0; }
+.playarea { flex-direction: row; flex-wrap: wrap; justify-content: center; align-content: flex-start; }
+.playarea > .piles { width: 100%; }
+.answers:has(> :nth-child(4)) { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; width: 100%; }
+.answers:has(> :nth-child(4)) .bigcard { width: auto; max-width: none; margin: 0; }
+.tiles.codes .tile { aspect-ratio: auto; min-width: 0; width: 100%; min-height: 52px; font-size: clamp(10px, 2.7vw, 16px); hyphens: auto; line-height: 1.1; }
+.scores:has(li:nth-child(5)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.scores:has(li:nth-child(5)) li { padding: 6px 8px; font-size: .82rem; }
+@media (max-width: 520px) { .playarea .group { padding: 4px; } .playarea .group .pcard, .playarea .group .pcard.p10 { width: 35px; height: 52px; font-size: 15px; } .playarea .group .pcard.p10 b { font-size: 17px; } }
+.melds { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 8px; width: 100%; }
+.sea:not(.small) .tiles { width: min(100%, max(300px, 44vh)); margin: 0 auto; }
+.sea.small .tiles { width: min(70%, max(200px, 27vh)); margin: 0 auto; }
+@media (max-width: 500px) { .sheet th, .sheet td { font-size: .85rem; padding: 3px; } .sheet th:first-child { max-width: none; overflow: visible; } }
+.hand.tight > button:disabled, .hand.tight > button.uno:not(.back):disabled { opacity: 1; filter: brightness(.55) saturate(.6); }
+.hand.tight .pcard.p10 .corner { font-size: 16px; font-weight: 900; text-shadow: 0 1px 2px #000a; }
+@media (max-width: 520px) { .hand.tight .pcard:not(.p10) { font-size: 18px; padding-left: 3px; } .hand.tight .pcard .corner { font-size: 14px; } }
+.community { flex-wrap: nowrap; gap: 4px; width: 100%; }
+.community .pcard { flex: 0 1 80px; width: auto; min-width: 0; }

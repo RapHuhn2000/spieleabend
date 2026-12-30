@@ -1,6 +1,7 @@
 // Ansichten: Mäxchen, Schocken, Mau-Mau, Schwarzer Peter, Schwimmen.
 import { el, playingCard, standard } from './kit.js';
 import { createDie } from '../../ui/die.js';
+import { tokenStack } from '../../ui/figures.js';
 import { maexchen as mx, maumau as mm, schocken as so } from '../logic/tisch.js';
 
 const SUITS = ['♣ Kreuz', '♠ Pik', '♥ Herz', '♦ Karo'];
@@ -73,7 +74,7 @@ export const schockenView = standard(({ table, api }) => {
   });
   table.append(row('dice', ...cubes.map((c) => c.node)));
   let last = null;
-  return ({ state, mine, name, stage, button, send }) => {
+  return ({ state, mine, name, player, actors, stage, button, send }) => {
     // Zwischen zwei Zügen bleibt der letzte Wurf liegen
     const old = !state.throws && state.lastThrow;
     const dice = old ? state.lastThrow.dice : state.dice;
@@ -98,7 +99,15 @@ export const schockenView = standard(({ table, api }) => {
     });
     if (rolled) api.sound('roll');
     if (old) stage.append(el('p', 'bigcard claim-card', `${name(state.lastThrow.id)}: ${so.rate(state.lastThrow.dice).name}`));
-    stage.append(el('p', 'caption', `Vorrat: ${state.stock} Chips · Wurf ${state.throws}/${state.max}`));
+    stage.append(row('seats', ...state.order.map((id) => {
+      const seat = el('div', `seat${actors.includes(id) && !state.over ? ' turn' : ''}`);
+      seat.style.setProperty('--c', player(id)?.color ?? '#888');
+      const result = state.results[id];
+      seat.append(el('b', '', `${player(id)?.avatar ?? ''} ${name(id)}`), tokenStack(state.chips[id]), el('span', 'sum', `${state.chips[id]} Chips`));
+      if (result) seat.append(el('span', 'bet', so.rate(result.dice).name));
+      return seat;
+    })));
+    stage.append(row('pot', tokenStack(state.stock)), el('p', 'caption', `Vorrat: ${state.stock} Chips · Wurf ${state.throws}/${state.max}`));
     if (!mine) return;
     button(state.throws ? '🎲 Nochmal' : '🎲 Würfeln', { type: 'roll' }, 'primary big');
     if (so.turnable(state).length) button('🔄 Sechsen zu Eins drehen', { type: 'turn' }, 'primary');

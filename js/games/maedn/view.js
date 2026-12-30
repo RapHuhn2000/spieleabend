@@ -1,10 +1,13 @@
 // Brett und Figuren von „Mensch ärgere dich nicht“ (nur Darstellung).
 import { el } from '../../ui/dom.js';
+import { svgSprite } from '../../ui/figures.js';
 import { createDie } from '../../ui/die.js';
 import { HOME, TRACK_LENGTH, fieldOf } from './logic.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
 const SEAT_COLORS = ['#e53950', '#2f7ae5', '#2eab57', '#f2bd1d'];
+// Passende gerenderte Spielfigur je Sitzfarbe
+const KEGEL = [0, 3, 6, 1];
 // Koordinaten im 11×11-Raster: [Spalte, Zeile]
 const TRACK = [
   [0, 4], [1, 4], [2, 4], [3, 4], [4, 4], [4, 3], [4, 2], [4, 1], [4, 0], [5, 0],
@@ -60,11 +63,7 @@ function drawBoard() {
 function createPiece(color) {
   const group = svg('g', { class: 'piece' });
   const body = svg('g', { class: 'kegel' });
-  const shape = svg('path', { d: 'M -15 16 Q -15 20 0 20 Q 15 20 15 16 L 6 -6 L -6 -6 Z' });
-  const head = svg('circle', { cx: 0, cy: -11, r: 10 });
-  shape.style.fill = color;
-  head.style.fill = color;
-  body.append(shape, head);
+  body.append(svgSprite(`kegel-${KEGEL[SEAT_COLORS.indexOf(color)] ?? 0}`, -23, -38, 46, 57.5));
   group.append(svg('circle', { r: 24, class: 'halo' }), body);
   return group;
 }

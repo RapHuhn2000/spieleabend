@@ -1,6 +1,7 @@
 // Ansichten: Phase 10, Rommé, Poker.
 import { el, playingCard, standard } from './kit.js';
 import { motion } from '../../ui/motion.js';
+import { chipStack } from '../../ui/figures.js';
 import { phase10 as p10, romme as rm, poker as pk } from '../logic/karten.js';
 
 const PFARBEN = ['#d0213b', '#1f6fd1', '#178a4a', '#c78100'];
@@ -191,6 +192,7 @@ function meldView({ face, extra, accepts, ends, canLay, aside, victims }) {
       stack.classList.add('stack');
       board.append(row(`cards piles ${mine && !state.drawn ? 'ready' : ''}`, stack,
         state.top ? face(state.top, mine && !state.drawn ? { onClick: () => send({ type: 'draw', from: 'pile' }) } : {}) : el('div', 'pcard empty')));
+      let melds = null;
       state.groups.forEach((group, i) => {
         const fits = mine && state.drawn && chosen !== null && state.hand[chosen] && canLay(ctx) && accepts(group, state.hand[chosen]);
         const line = row(`group ${fits ? 'fits' : ''}`, el('span', 'who', name(group.owner)), ...group.cards.map((c) => {
@@ -205,7 +207,8 @@ function meldView({ face, extra, accepts, ends, canLay, aside, victims }) {
         } else if (fits) line.onclick = () => send({ type: 'add', i: chosen, group: i });
         // Ziel zum Hinziehen: passt die Karte, wird sie angelegt
         targets.push({ node: line, add: (card) => (canLay(ctx) && accepts(group, card) ? { type: 'add', group: i } : null) });
-        board.append(line);
+        if (!melds) board.append((melds = row('melds')));
+        melds.append(line);
       });
       const hand = row('hand sortable');
       order.sort(state.hand).forEach((i, place) => {
@@ -289,9 +292,19 @@ export const rommeView = meldView({
   },
 });
 
-export const pokerView = standard(() => ({ state, mine, me, name, stage, button }) => {
+export const pokerView = standard(() => ({ state, mine, me, name, player, actors, stage, button }) => {
   stage.append(el('p', 'caption', `Topf: ${state.pot} · Blind ${state.blind} · Hand ${Math.min(state.round, state.limit)}/${state.limit}`));
-  stage.append(row('cards', ...Array.from({ length: 5 }, (_, i) => (state.board[i] ? playingCard(state.board[i]) : el('div', 'pcard empty')))));
+  stage.append(row('seats', ...state.order.map((id, i) => {
+    const out = state.folded[id];
+    const seat = el('div', `seat${id === me ? ' me' : ''}${out ? ' out' : ''}${actors.includes(id) && !state.over ? ' turn' : ''}`);
+    seat.style.setProperty('--c', player(id)?.color ?? '#888');
+    seat.append(el('b', '', `${player(id)?.avatar ?? ''} ${name(id)}${i === state.dealer ? ' Ⓓ' : ''}`), chipStack(state.chips[id]), el('span', 'sum', String(state.chips[id])));
+    if (state.bets[id]) seat.append(row('bet', chipStack(state.bets[id]), el('span', '', String(state.bets[id]))));
+    else if (out) seat.append(el('span', 'bet', state.chips[id] ? 'raus' : 'pleite'));
+    return seat;
+  })));
+  if (state.pot) stage.append(row('pot', chipStack(state.pot)));
+  stage.append(row('cards community', ...Array.from({ length: 5 }, (_, i) => (state.board[i] ? playingCard(state.board[i]) : el('div', 'pcard empty')))));
   if (state.hand.length) {
     const seen = [...state.hand, ...state.board];
     stage.append(el('p', 'caption', seen.length >= 5 ? `Deine Karten – ${pk.evaluate(seen).name}` : 'Deine Karten'));

@@ -3,6 +3,8 @@ import { standard, el } from './kit.js';
 import { W, H } from '../logic/knall.js';
 
 const KEYS = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', w: 'up', s: 'down', a: 'left', d: 'right' };
+import { sprite } from '../../ui/figures.js';
+
 const ITEMS = { bombe: '💣', feuer: '🔥', tempo: '👟' };
 
 const place = (node, x, y) => {
@@ -75,7 +77,8 @@ export const knallView = standard(({ keep, api }) => {
     for (const [id, node] of men) if (!state.men[id]) { node.remove(); men.delete(id); }
     for (const node of items) node.remove();
     items = state.bombs.map((b) => {
-      const node = el('div', 'bombchen', '💣');
+      const node = el('div', 'bombchen');
+      node.append(sprite('bombe'));
       place(node, b.x, b.y);
       sprites.append(node);
       return node;

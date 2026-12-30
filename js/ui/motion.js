@@ -1,7 +1,9 @@
 // Bewegung für alle Spielfelder: Karten fliegen, Steine gleiten, Neues ploppt auf.
 // Vor dem Neuzeichnen capture(), danach play() – die Ansichten selbst wissen davon nichts.
 
-const PIECES = '.pcard, .uno, .disc, .checker, .chessman, .pawn, .piece, .bigcard, .chip, .year, .letter:not(.blank), .tiles.water .tile:not(:empty), .stone, .claim, .drawn';
+import { fitHands } from './fit.js';
+
+const PIECES = '.pcard, .uno, .disc, .checker, .chessman, .pawn, .piece, .bigcard, .chip, .year, .letter:not(.blank), .tiles.water .tile:not(:empty), .stone, .claim, .drawn, .chips img';
 const EASE = 'cubic-bezier(.22, 1, .36, 1)';
 const BOUNCE = 'cubic-bezier(.34, 1.45, .64, 1)';
 
@@ -13,6 +15,7 @@ const keyOf = (node) => [
   node.getAttribute('fill') ?? node.style.background ?? '',
   node.style?.color ?? '',
   node.getAttribute('data-k'),
+  node.getAttribute('src') ?? node.getAttribute('href') ?? '',
   ['back', 'red', 'black', 'white'].filter((c) => node.classList.contains(c)).join(),
 ].join('|');
 
@@ -86,6 +89,8 @@ export function motion(root) {
     play() {
       if (!before || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
       const pool = before;
+      // Erst die Hände zusammenschieben, sonst wird an der falschen Stelle gemessen
+      fitHands();
       const moved = [];
       // Erst alles abhaken, was liegen geblieben ist
       for (const item of measure()) {
@@ -101,7 +106,8 @@ export function motion(root) {
           const distance = Math.hypot(old.x - item.x, old.y - item.y);
           if (old.key === item.key && distance < nearest) { best = i; nearest = distance; }
         });
-        if (best < 0) { enter(item, fresh++); continue; }
+        // Chips zählen nicht mit, sonst kommen die Karten erst spät
+        if (best < 0) { enter(item, item.node.closest('.chips') ? 0 : fresh++); continue; }
         const [old] = pool.splice(best, 1);
         slide(item, old.x - item.x, old.y - item.y);
       }
