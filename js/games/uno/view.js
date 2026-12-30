@@ -1,4 +1,5 @@
 // UNO-Oberfläche: Ablagestapel, Nachziehstapel, eigene Hand, Farbwahl.
+import { badge, tagged } from '../../ui/dom.js';
 import { el } from '../../ui/dom.js';
 import { allowed } from './logic.js';
 import { showcase } from '../../ui/showcase.js';
@@ -46,7 +47,7 @@ export default function mount(root, api) {
 
   function update({ state, players, me, isHost }) {
     const player = (id) => players.find((p) => p.id === id);
-    const name = (id) => player(id)?.name ?? 'Weg';
+    const name = (id) => tagged(player(id));
     const turn = state.over ? null : state.order[state.turn];
     const offline = turn && player(turn)?.online === false;
     const myTurn = turn === me;
@@ -66,7 +67,9 @@ export default function mount(root, api) {
 
     others.replaceChildren(...state.order.map((id) => {
       const item = el('li', id === turn ? 'active' : '');
-      item.append(el('span', '', `${player(id)?.avatar ?? ''} ${name(id)}`), el('b', '', `${state.sizes[id]} 🂠${state.target ? ` · ${state.points[id]} P` : ''}`));
+      const who = el('span', '');
+      who.append(badge(player(id)), player(id)?.name ?? 'Weg');
+      item.append(who, el('b', '', `${state.sizes[id]} 🂠${state.target ? ` · ${state.points[id]} P` : ''}`));
       return item;
     }));
 

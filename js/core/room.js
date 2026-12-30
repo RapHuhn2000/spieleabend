@@ -4,6 +4,8 @@ import { getGame, DEFAULT_GAME } from '../games/registry.js';
 import { RoomError } from './errors.js';
 
 export const AVATARS = ['🦊', '🐼', '🐸', '🦁', '🐙', '🦄', '🐵', '🐧', '🐯', '🐨', '🤖', '👾'];
+// Jeder Bot bekommt ein eigenes Zeichen, damit man sie auseinanderhält
+const BOT_ICONS = ['🤖', '👾', '👽', '🎃', '🐲', '🦖', '🛸', '🦉', '🐺', '🦝', '🐬', '🦜'];
 export const COLORS = ['#ff4d6d', '#ffb020', '#2ec4a6', '#4f8cff', '#a66bff', '#ff7a45', '#35c759', '#ff6bd6', '#19c3e6', '#c9b037'];
 const freeColor = (players, wanted) => {
   const taken = new Set(players.map((p) => p.color));
@@ -195,7 +197,7 @@ function addBot(room) {
   if (seats(room) >= MAX_PLAYERS) fail(`Der Raum ist voll (${MAX_PLAYERS}).`);
   const number = room.nextId++;
   const name = uniqueName(room, `${BOT_NAMES[number % BOT_NAMES.length]} (Bot)`, null);
-  room.players.push({ id: `p${number}`, bot: true, seen: 0, online: true, name, avatar: '🤖', color: freeColor(room.players, COLORS[number % COLORS.length]) });
+  room.players.push({ id: `p${number}`, bot: true, seen: 0, online: true, name, avatar: BOT_ICONS.find((icon) => !room.players.some((p) => p.avatar === icon)) ?? '🤖', color: freeColor(room.players, COLORS[number % COLORS.length]) });
   system(room, `${name} spielt mit.`);
 }
 

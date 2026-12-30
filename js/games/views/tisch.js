@@ -103,7 +103,7 @@ export const schockenView = standard(({ table, api }) => {
       const seat = el('div', `seat${actors.includes(id) && !state.over ? ' turn' : ''}`);
       seat.style.setProperty('--c', player(id)?.color ?? '#888');
       const result = state.results[id];
-      seat.append(el('b', '', `${player(id)?.avatar ?? ''} ${name(id)}`), tokenStack(state.chips[id]), el('span', 'sum', `${state.chips[id]} Chips`));
+      seat.append(el('b', '', name(id)), tokenStack(state.chips[id]), el('span', 'sum', `${state.chips[id]} Chips`));
       if (result) seat.append(el('span', 'bet', so.rate(result.dice).name));
       else if (state.losers.includes(id)) seat.append(el('span', 'bet', '✗ Hälfte'));
       if (state.final && !state.final.includes(id)) seat.classList.add('out');

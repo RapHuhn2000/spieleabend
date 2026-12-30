@@ -18,3 +18,13 @@ export const store = {
     try { window[area].removeItem(key); } catch { /* privater Modus */ }
   },
 };
+
+/** Spielericon in einem Kreis in der Spielerfarbe. */
+export function badge(player) {
+  const node = el('span', 'ava', player?.avatar ?? '🙂');
+  node.style.setProperty('--c', player?.color ?? '#888');
+  return node;
+}
+
+/** Name mit Icon davor, für Fließtext. */
+export const tagged = (player) => (player ? `${player.avatar} ${player.name}` : 'Weg');

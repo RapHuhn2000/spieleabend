@@ -1,4 +1,5 @@
 // Gemeinsamer Rahmen für Spielansichten: Status, Spielfläche, Knöpfe, Punktestand.
+import { badge, tagged } from '../../ui/dom.js';
 import { el } from '../../ui/dom.js';
 import { motion } from '../../ui/motion.js';
 import { showcase } from '../../ui/showcase.js';
@@ -93,7 +94,7 @@ export function standard(build) {
       last = key;
       const { state, players, me, isHost, actors } = data;
       const player = (id) => players.find((p) => p.id === id);
-      const name = (id) => player(id)?.name ?? 'Weg';
+      const name = (id) => tagged(player(id));
       const text = (value) => String(value ?? '').replace(/\{(p\d+)\}/g, (_, id) => name(id));
       const mine = !state.over && actors.includes(me);
       const button = (label, move, className = '') => {
@@ -132,7 +133,9 @@ export function standard(build) {
       scores.replaceChildren(...state.order.filter((id) => ids.includes(id)).map((id) => {
         const row = el('li', actors.includes(id) && !state.over ? 'active' : '');
         row.style.setProperty('--c', player(id)?.color ?? '#888');
-        row.append(el('span', '', `${player(id)?.avatar ?? ''} ${name(id)}`), el('b', '', text(state.tally[id])));
+        const who = el('span', '');
+        who.append(badge(player(id)), player(id)?.name ?? 'Weg');
+        row.append(who, el('b', '', text(state.tally[id])));
         return row;
       }));
 

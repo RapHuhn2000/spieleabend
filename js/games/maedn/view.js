@@ -1,4 +1,5 @@
 // Brett und Figuren von „Mensch ärgere dich nicht“ (nur Darstellung).
+import { badge, tagged } from '../../ui/dom.js';
 import { el } from '../../ui/dom.js';
 import { createDie } from '../../ui/die.js';
 import { HOME, TRACK_LENGTH, fieldOf } from './logic.js';
@@ -128,7 +129,7 @@ export default function mount(root, api) {
   function update(next) {
     data = next;
     const { state, players, me } = next;
-    const name = (id) => players.find((p) => p.id === id)?.name ?? 'Weg';
+    const name = (id) => tagged(players.find((p) => p.id === id));
     const turn = state.over ? null : state.order[state.turn];
     const offline = turn && players.find((p) => p.id === turn)?.online === false;
     const mine = turn === me || (next.isHost && offline);
@@ -187,7 +188,10 @@ export default function mount(root, api) {
       const row = el('li', id === turn ? 'active' : '');
       row.style.setProperty('--c', SEAT_COLORS[state.seats[id]]);
       const done = state.pieces[id].filter((p) => p >= TRACK_LENGTH).length;
-      row.append(el('span', '', `${players.find((p) => p.id === id)?.avatar ?? ''} ${name(id)}`), el('b', '', `${done}/4 im Ziel`));
+      const who = el('span', '');
+      const seat = players.find((p) => p.id === id);
+      who.append(badge(seat), seat?.name ?? 'Weg');
+      row.append(who, el('b', '', `${done}/4 im Ziel`));
       return row;
     }));
 

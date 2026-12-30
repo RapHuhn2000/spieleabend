@@ -409,7 +409,7 @@ export const pokerView = standard(() => ({ state, mine, me, name, player, actors
     const out = state.folded[id];
     const seat = el('div', `seat${id === me ? ' me' : ''}${out ? ' out' : ''}${actors.includes(id) && !state.over ? ' turn' : ''}`);
     seat.style.setProperty('--c', player(id)?.color ?? '#888');
-    seat.append(el('b', '', `${player(id)?.avatar ?? ''} ${name(id)}${i === state.dealer ? ' Ⓓ' : ''}`), chipStack(state.chips[id]), el('span', 'sum', String(state.chips[id])));
+    seat.append(el('b', '', `${name(id)}${i === state.dealer ? ' Ⓓ' : ''}`), chipStack(state.chips[id]), el('span', 'sum', String(state.chips[id])));
     if (state.bets[id]) seat.append(row('bet', chipStack(state.bets[id]), el('span', '', String(state.bets[id]))));
     else if (out) seat.append(el('span', 'bet', state.chips[id] ? 'raus' : 'pleite'));
     return seat;

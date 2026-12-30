@@ -1,4 +1,5 @@
 // Kniffel-Oberfläche: fünf Würfel zum Festhalten und der Spielblock.
+import { tagged } from '../../ui/dom.js';
 import { el } from '../../ui/dom.js';
 import { createDie } from '../../ui/die.js';
 import { CATEGORIES_OF_SHEET, score, totals } from './logic.js';
@@ -33,7 +34,7 @@ export default function mount(root, api) {
 
   function update({ state, players, me, isHost }) {
     const player = (id) => players.find((p) => p.id === id);
-    const name = (id) => player(id)?.name ?? 'Weg';
+    const name = (id) => tagged(player(id));
     const turn = state.over ? null : state.order[state.turn];
     const offline = turn && player(turn)?.online === false;
     const mine = turn === me || (isHost && offline);
