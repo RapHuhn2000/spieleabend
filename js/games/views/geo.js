@@ -1,4 +1,5 @@
 // Ansicht zu „Wo ist das?“: Foto aus Wikipedia und Karte von OpenStreetMap (Leaflet).
+import { BILDER } from '../logic/bilder.js';
 import { standard, el } from './kit.js';
 
 const LEAFLET = 'https://unpkg.com/leaflet@1.9.4/dist/';
@@ -19,15 +20,8 @@ function leaflet() {
   return loading;
 }
 
-const photos = new Map();
-function photo(title) {
-  if (!photos.has(title)) {
-    photos.set(title, fetch(`https://de.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title.replaceAll(' ', '_'))}`)
-      .then((r) => r.json())
-      .then((d) => d.thumbnail.source.replace(/\/\d+px-/, '/960px-')));
-  }
-  return photos.get(title);
-}
+// Fehlt ein Bild, meldet die Ansicht das wie bisher
+const photo = (title) => (BILDER[title] ? Promise.resolve(BILDER[title]) : Promise.reject(new Error('kein Bild')));
 
 export const geoView = standard(({ keep, api }) => {
   const picture = el('img', 'geofoto');

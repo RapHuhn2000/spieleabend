@@ -431,3 +431,9 @@ test('Phase 10: Hand nach der Phase ordnen', () => {
   assert.equal(order.map((i) => hand[i].n).filter(Boolean).length, 7);
   assert.equal(shown.at(-1), 'X');
 });
+
+test('Geo: jeder Ort hat ein geprüftes Foto', async () => {
+  const { ORTE } = await import('../js/games/logic/orte.js');
+  const { BILDER } = await import('../js/games/logic/bilder.js');
+  for (const [title] of Object.values(ORTE).flat()) assert.match(BILDER[title] ?? "", /^https:..(upload|thumb)[.]wikimedia[.]org.*[.](jpe?g|png)$/i, title);
+});
