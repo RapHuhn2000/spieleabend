@@ -47,7 +47,11 @@ export function keepAwake(active) {
 
 /** Läuft die Seite selbst auf einem Fernseher (Fire TV, eigene App oder zum Testen ?tv=1)? */
 export const isTv = () => /\b(AFT\w+|Silk|SmartTV|SpieleabendTV)\b/.test(globalThis.navigator?.userAgent ?? '')
-  || /[?&]tv=1\b/.test(globalThis.location?.search ?? '');
+  || /[?&]tv=(1|app)\b/.test(globalThis.location?.search ?? '');
+
+/** Die Fire-TV-App ist nur Gastgeber: Raum, Spielfeld und Verwaltung. Gespielt wird an den Handys. */
+export const isApp = () => /\bSpieleabendTV\b/.test(globalThis.navigator?.userAgent ?? '')
+  || /[?&]tv=app\b/.test(globalThis.location?.search ?? '');
 
 /** screen: dieses Gerät ist der gemeinsame Bildschirm und spielt nicht mit. */
 export function screenMode(screen) {
@@ -95,6 +99,7 @@ function watch() {
 /** Beim Start auf dem Fernseher: breitere Seite (alles kleiner), Fernbedienung, Fokus. */
 export function setupTv() {
   if (!isTv()) return;
+  document.body.classList.toggle('app', isApp());
   document.querySelector('meta[name="viewport"]')?.setAttribute('content', 'width=1280');
   screenMode(false);
   document.getElementById('screen')?.focus();

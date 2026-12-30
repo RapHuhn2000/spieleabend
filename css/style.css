@@ -552,6 +552,8 @@ body.tv #lobby { grid-template-columns: auto minmax(0, 1fr); align-items: start;
 body.tv #lobby > section:nth-child(3) { grid-column: 1 / -1; }
 body.tv #lobby .qr { width: 220px; }
 body.tv .chat { display: none; }
+/* App: kein eigener Spieler, also auch keine Startseite mit Name und Beitreten */
+body.app #leave, body.app #home > :not(#screen, #error) { display: none; }
 body.tv #game { padding: 8px 14px; }
 /* Gemeinsamer Bildschirm: nur das Spiel, so verkleinert, dass alles draufpasst */
 body.screen #room:has(#game:not([hidden])) { grid-template-columns: minmax(0, 1fr); }

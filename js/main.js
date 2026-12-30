@@ -8,7 +8,7 @@ import './ui/tilt.js';
 import './ui/fit.js';
 import { showHelp } from './ui/help.js';
 import { bookMatch, showStats, deleteStats } from './ui/stats.js';
-import { screenMode, setupTv, keepAwake, qrImage } from './ui/screen.js';
+import { screenMode, setupTv, isApp, keepAwake, qrImage } from './ui/screen.js';
 import { createChat } from './ui/chat.js';
 import { createRouter } from './core/router.js';
 import { createRoom, restore, cleanName, AVATARS, COLORS } from './core/room.js';
@@ -374,3 +374,5 @@ if (seat?.local && !invited) {
 }
 
 setupTv();
+// In der App geht es ohne Startseite direkt als Fernseher los
+if (isApp() && !session) $('screen').click();
