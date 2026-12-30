@@ -1,7 +1,7 @@
 // Bewegung für alle Spielfelder: Karten fliegen, Steine gleiten, Neues ploppt auf.
 // Vor dem Neuzeichnen capture(), danach play() – die Ansichten selbst wissen davon nichts.
 
-const PIECES = '.pcard, .uno, .disc, .pawn, .piece, .bigcard, .chip, .year, .letter:not(.blank), .tiles.water .tile:not(:empty), .stone, .claim, .drawn';
+const PIECES = '.pcard, .uno, .disc, .checker, .chessman, .pawn, .piece, .bigcard, .chip, .year, .letter:not(.blank), .tiles.water .tile:not(:empty), .stone, .claim, .drawn';
 const EASE = 'cubic-bezier(.22, 1, .36, 1)';
 const BOUNCE = 'cubic-bezier(.34, 1.45, .64, 1)';
 

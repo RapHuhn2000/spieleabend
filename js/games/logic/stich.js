@@ -66,7 +66,7 @@ export function legal(state, id) {
   const follow = all.filter((i) => groupOf(c, hand[i]) === lead);
   if (c.kind === 'ruf') {
     const ace = all.find((i) => hand[i].s === c.suit && hand[i].r === 'A');
-    if (ace !== undefined) {
+    if (ace !== undefined && !state.searched) {
       // Die Ruf-Sau muss fallen, wenn ihre Farbe gesucht wird, und darf sonst nicht abgeworfen werden
       if (lead === c.suit) return [ace];
       if (!follow.length && all.length > 1) return all.filter((i) => i !== ace);
@@ -420,8 +420,9 @@ export const schafkopf = (() => {
         lead(s);
         const card = s.hands[id][move?.i];
         const done = playCard(s, id, move?.i);
+        // Erst der volle Stich zählt als „gesucht“; danach ist die Sau frei
         const first = s.trick[0]?.card;
-        if (s.contract.kind === 'ruf' && first && first.s === s.contract.suit && trumpPower(s.contract, first) === null && s.trick.length === 1) s.searched = true;
+        if (s.contract.kind === 'ruf' && s.trick.length === s.order.length && first.s === s.contract.suit && trumpPower(s.contract, first) === null) s.searched = true;
         if (s.contract.kind === 'ruf' && card.s === s.contract.suit && card.r === 'A') s.partner = id;
         if (done) finish(s, rnd);
       }

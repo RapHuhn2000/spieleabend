@@ -156,7 +156,7 @@ test('Wortbombe: Silbe prüfen, Widerspruch und Knall', () => {
   assert.equal(bombe.view(s, 'a').fuse, undefined);
 });
 
-test('Regeltreue: Phase 10, +4, Schiffe, Ruf-Sau, Null Hand', () => {
+test('Regeltreue: Phase 10, +4, Schiffe', () => {
   const p10 = getGame('phase10');
   const s = p10.create(['a', 'b', 'c'], Math.random);
   const first = s.order[s.turn];
@@ -175,4 +175,39 @@ test('Regeltreue: Phase 10, +4, Schiffe, Ruf-Sau, Null Hand', () => {
 
   const sea = getGame('schiffe').create(['a', 'b'], Math.random);
   assert.deepEqual(sea.ships.a.map((x) => x.length), [5, 4, 4, 3, 3, 3, 2, 2, 2, 2]);
+});
+
+test('Regeltreue: Ruf-Sau, Null Hand, Poker-All-in, Hexe', () => {
+  const ruf = { kind: 'ruf', suit: 0 };
+  const state = (hand, extra = {}) => ({ contract: ruf, order: ['a', 'b', 'c', 'd'], trick: [], hands: { a: hand }, ...extra });
+  const three = [{ s: 0, r: 'A' }, { s: 0, r: '7' }, { s: 0, r: '8' }, { s: 1, r: '9' }];
+  assert.deepEqual(legal(state(three), 'a'), [0, 3], 'unter vieren nur die Sau anspielen');
+  assert.deepEqual(legal(state([...three, { s: 0, r: '9' }]), 'a'), [0, 1, 2, 3, 4], 'mit vieren darf man davonlaufen');
+  const led = { trick: [{ id: 'b', card: { s: 0, r: 'K' } }] };
+  assert.deepEqual(legal(state(three, led), 'a'), [0]);
+  assert.deepEqual(legal(state(three, { ...led, searched: true }), 'a'), [0, 1, 2], 'nach dem Suchen ist die Sau frei');
+
+  const skat = getGame('skat');
+  const s = skat.create(['a', 'b', 'c'], Math.random);
+  Object.assign(s, { phase: 'play', handGame: true, contract: { kind: 'null', suit: null }, declarer: 'a', bid: 23, turn: 0, trick: [], lastTrick: null });
+  s.tricks = { a: 0, b: 0, c: 0 };
+  s.hands = { a: [{ s: 0, r: '7' }], b: [{ s: 0, r: '8' }], c: [{ s: 0, r: '9' }] };
+  let n = s;
+  for (const id of ['a', 'b', 'c']) n = skat.action(n, id, { i: 0 }, Math.random);
+  assert.equal(n.score.a, 35);
+
+  const poker = getGame('poker');
+  const p = poker.create(['a', 'b', 'c'], Math.random);
+  const first = p.order[p.turn];
+  p.acted = { [first]: true };
+  assert.throws(() => poker.action(p, first, { type: 'raise', to: 100 }, Math.random), /mitgehen/);
+
+  const wolf = getGame('werwolf');
+  const w = wolf.create(['a', 'b', 'c', 'd', 'e'], Math.random);
+  const witch = w.order.find((id) => w.roles[id] === 'witch');
+  const [x, y] = w.order.filter((id) => id !== witch && w.roles[id] !== 'wolf');
+  Object.assign(w, { phase: 'witch', victim: x });
+  const healed = wolf.action(w, witch, { type: 'heal' }, Math.random);
+  assert.equal(healed.phase, 'witch');
+  assert.ok(wolf.action(healed, witch, { type: 'poison', target: y }, Math.random).dead.includes(y));
 });

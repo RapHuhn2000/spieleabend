@@ -5,7 +5,7 @@ export default {
     'Pro Zug darfst du bis zu 3-mal würfeln und Würfel dazwischen festhalten.',
     'Danach trägst du das Ergebnis in genau ein freies Feld ein. Passt nichts, streichst du ein Feld.',
     'Ab 63 Punkten im oberen Teil gibt es 35 Bonus. Nach 13 Runden wird abgerechnet.',
-    'Jeder weitere Kniffel bringt 50 Punkte extra, wenn im Kniffel-Feld schon 50 stehen.',
+    'Jeder weitere Kniffel bringt 50 Punkte extra, wenn im Kniffel-Feld schon 50 stehen (Hausregel). Als Full House oder Straße zählt er nicht.',
   ],
   uno: [
     'Als Erste Person alle Karten loswerden.',
@@ -206,7 +206,7 @@ export default {
     'Zwei Teams mit je einer Chef-Person, die weiß, welche Karten zu wem gehören.',
     'Die Chef-Person sagt ein einziges Wort und eine Zahl als Hinweis, das Team tippt auf Karten.',
     'Wer den schwarzen Attentäter aufdeckt, verliert sofort.',
-    'Das Team muss mindestens einmal raten und darf höchstens einmal öfter raten als die genannte Zahl.',
+    'Das Team muss mindestens einmal raten und darf höchstens einmal öfter raten als die genannte Zahl (bei 0 beliebig oft).',
   ],
   wortbombe: [
     'Als letzte Person noch ein Leben haben.',
