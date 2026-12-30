@@ -42,7 +42,7 @@ function paint() {
     const block = el('details', 'mt-3');
     block.open = people.length === 1;
     block.append(el('summary', 'label', name));
-    block.append(el('p', 'muted', `${s.wins} Siege · ${s.losses} Niederlagen · ${s.draws} unentschieden · ${time(s.seconds)}${s.favorite ? ` · am liebsten ${title(s.favorite)}` : ''}`));
+    block.append(el('p', 'muted', `Siege: ${s.wins} · Niederlagen: ${s.losses} · Unentschieden: ${s.draws} · ${time(s.seconds)}${s.favorite ? ` · am liebsten ${title(s.favorite)}` : ''}`));
     const badges = ACHIEVEMENTS.map(([icon, text, done]) => el('span', done(s, person) ? 'chip' : 'chip locked', `${icon} ${text}`));
     const row = el('div', 'flex flex-wrap gap-1 my-2');
     row.append(...badges);

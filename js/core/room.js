@@ -180,6 +180,7 @@ function startMatch(room, rnd) {
     turn: 1,
     since: null,
   };
+  for (const p of room.players) p.ready = false;
 }
 
 function addBot(room) {
@@ -302,6 +303,11 @@ export function handle(room, id, msg, now, rnd) {
       hostOnly(id);
       room.locked = !room.locked;
       return;
+    case 'ready':
+      // Nur eine Anzeige; starten darf der Gastgeber jederzeit
+      if (room.match) return;
+      player.ready = !player.ready;
+      return;
     case 'bot':
       hostOnly(id);
       addBot(room);
@@ -364,7 +370,7 @@ export function snapshot(room, id) {
     locked: !!room.locked,
     gameId: room.gameId,
     settings: settingsFor(room, room.gameId),
-    players: room.players.map(({ id: pid, name, avatar, color, online, bot, screen }) => ({ id: pid, name, avatar, color, online, bot: !!bot, screen: !!screen })),
+    players: room.players.map(({ id: pid, name, avatar, color, online, bot, screen, ready }) => ({ id: pid, name, avatar, color, online, bot: !!bot, screen: !!screen, ready: !!ready })),
     match: match && {
       n: match.n,
       id: match.id,

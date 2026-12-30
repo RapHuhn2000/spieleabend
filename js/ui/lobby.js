@@ -1,24 +1,112 @@
-// Darstellung der Lobby (Spielerliste und Spielauswahl).
-import { $, el } from './dom.js';
+// Darstellung der Lobby (Spielerliste, Spielauswahl mit Suche und Filtern, Einstellungen).
+import { $, el, store } from './dom.js';
 import { GAMES, CATEGORIES, getGame } from '../games/registry.js';
 import { optionsOf, MAX_PLAYERS } from '../core/room.js';
+import { sprite } from './figures.js';
 
-let openTab = 'wuerfel';
-let lastChoice = null;
+const FAVORITES = 'spa-favorites';
+// Zusätzliche Reiter quer zu den Grundkategorien
+const TAGS = [
+  ['strategie', 'Strategie', ['schach', 'dame', 'muehle', 'halma', 'viergewinnt', 'kaesekaestchen', 'schiffe', 'skat', 'doppelkopf', 'schafkopf', 'poker', 'romme', 'codenames']],
+  ['quiz', 'Quiz & Wissen', ['geo', 'slf', 'hitster', 'galgen', 'wortbombe']],
+  ['kreativ', 'Kreativ', ['montagsmaler', 'gartic', 'skribbl', 'meme', 'cah']],
+];
+// Vorschaubild: gerenderte Figuren, wo es passende gibt, sonst das Zeichen des Spiels
+const ART = {
+  schach: ['schach-kw', 'schach-qb', 'schach-nw'], dame: ['stein-0', 'stein-1'], muehle: ['stein-1', 'stein-3', 'stein-1'],
+  halma: ['kegel-0', 'kegel-3', 'kegel-6'], maedn: ['kegel-0', 'kegel-1'], leiterspiel: ['kegel-4', 'kegel-2'], viergewinnt: ['stein-0', 'stein-1'],
+  poker: ['chip-100', 'chip-25', 'chip-500'], schocken: ['chip-schock', 'chip-schock'], schiffe: ['schiff-4'], knall: ['bombe'],
+};
+
+let openTab = 'alle';
+let snapshotNow = null;
+let sendNow = null;
 let lastSettings = '';
 
+const favorites = () => store.get('localStorage', FAVORITES) ?? [];
+const sizeText = (game) => (game.min === game.max ? `${game.min} Personen` : `${game.min}–${game.max} Personen`);
+
+function tabs() {
+  return [['alle', 'Alle'], ...(favorites().length ? [['favoriten', '★ Favoriten']] : []), ...CATEGORIES, ...TAGS.map(([key, title]) => [key, title])];
+}
+
+function visible(game) {
+  const words = $('game-search').value.trim().toLowerCase();
+  const size = Number($('game-size').value);
+  if (size && (size < game.min || size > game.max)) return false;
+  // Die Suche geht immer über alle Spiele
+  if (words) return `${game.name} ${game.tagline}`.toLowerCase().includes(words);
+  if (openTab === 'alle') return true;
+  if (openTab === 'favoriten') return favorites().includes(game.id);
+  const tag = TAGS.find(([key]) => key === openTab);
+  return tag ? tag[2].includes(game.id) : game.category === openTab;
+}
+
+function tile(game, chosen, isHost) {
+  const wrap = el('div', 'gamewrap');
+  const card = el('button', `game cat-${game.category}${chosen ? ' chosen' : ''}`);
+  card.type = 'button';
+  card.setAttribute('aria-pressed', chosen);
+  card.disabled = !isHost;
+  const art = el('span', 'gart');
+  if (ART[game.id]) art.append(...ART[game.id].map((name) => sprite(name)));
+  else art.append(el('span', 'gicon', game.emoji));
+  card.append(art, el('strong', '', game.name), el('small', '', game.tagline), el('small', 'limit', sizeText(game)));
+  if (game.soon) card.append(el('small', 'badge', 'Bald'));
+  card.onclick = () => sendNow({ t: 'select', gameId: game.id });
+  const fav = favorites().includes(game.id);
+  const star = el('button', 'fav', fav ? '★' : '☆');
+  star.type = 'button';
+  star.setAttribute('aria-pressed', fav);
+  star.setAttribute('aria-label', `${game.name} als Favorit`);
+  star.onclick = () => {
+    store.set('localStorage', FAVORITES, fav ? favorites().filter((id) => id !== game.id) : [...favorites(), game.id]);
+    paintGames();
+  };
+  wrap.append(card, star);
+  return wrap;
+}
+
+/** Nur neu aufbauen, wenn sich wirklich etwas geändert hat – nicht bei jeder Chatnachricht. */
+function paintGames() {
+  const isHost = snapshotNow.me === snapshotNow.host;
+  const box = $('games');
+  const key = JSON.stringify([snapshotNow.gameId, isHost, openTab, $('game-search').value, $('game-size').value, favorites()]);
+  if (box.dataset.key === key && box.childElementCount) return;
+  box.dataset.key = key;
+
+  $('game-tabs').replaceChildren(...tabs().map(([id, title]) => {
+    const tab = el('button', 'tab', title);
+    tab.type = 'button';
+    tab.setAttribute('aria-pressed', id === openTab);
+    tab.onclick = () => { openTab = id; $('game-search').value = ''; paintGames(); };
+    return tab;
+  }));
+  const list = GAMES.filter(visible);
+  const grid = el('div', 'gamegrid');
+  grid.append(...list.map((game) => tile(game, game.id === snapshotNow.gameId, isHost)));
+  box.replaceChildren(list.length ? grid : el('p', 'muted', 'Kein Spiel passt zu dieser Suche.'));
+  $('game-count').textContent = `${list.length} von ${GAMES.length} Spielen`;
+}
+
 export function renderLobby(snapshot, send) {
+  snapshotNow = snapshot;
+  sendNow = send;
   const isHost = snapshot.me === snapshot.host;
   const people = snapshot.players.filter((p) => !p.screen);
   const online = people.filter((p) => p.online).length;
+  const me = people.find((p) => p.id === snapshot.me);
+  const guests = people.filter((p) => !p.bot && p.online && p.id !== snapshot.host);
+  const ready = guests.filter((p) => p.ready).length;
 
-  $('player-count').textContent = `${people.length} dabei`;
+  $('player-count').textContent = `${people.length} dabei${guests.length ? ` · ${ready}/${guests.length} bereit` : ''}`;
   $('players').replaceChildren(...people.map((player) => {
     const item = el('li', player.online ? 'player' : 'player off');
     item.style.setProperty('--c', player.color);
     const tags = [
-      player.id === snapshot.host ? '👑' : '',
+      player.id === snapshot.host ? '👑 Gastgeber' : '',
       player.id === snapshot.me ? '(du)' : '',
+      player.ready ? '✅ bereit' : '',
       player.online ? '' : 'offline',
     ].filter(Boolean).join(' ');
     item.append(el('span', 'avatar', player.avatar), el('span', 'pname', player.name), el('span', 'tags', tags));
@@ -30,46 +118,19 @@ export function renderLobby(snapshot, send) {
     }
     return item;
   }));
+  $('ready').hidden = isHost || !me;
+  $('ready').textContent = me?.ready ? '✅ Du bist bereit' : '👍 Ich bin bereit';
+  $('ready').setAttribute('aria-pressed', !!me?.ready);
+  $('ready').onclick = () => send({ t: 'ready' });
 
-  const tile = (game) => {
-    const chosen = game.id === snapshot.gameId;
-    const card = el('button', chosen ? 'game chosen' : 'game');
-    card.setAttribute('aria-pressed', chosen);
-    card.disabled = !isHost;
-    card.append(
-      el('span', 'gicon', game.emoji),
-      el('strong', '', game.name),
-      el('small', '', game.tagline),
-      el('small', 'limit', game.min === game.max ? `${game.min} Personen` : `${game.min}–${game.max} Personen`),
-    );
-    if (game.soon) card.append(el('small', 'badge', 'Bald'));
-    card.onclick = () => send({ t: 'select', gameId: game.id });
-    return card;
-  };
-  // Immer nur eine Kategorie zeigen; sie folgt der Auswahl des Gastgebers, bis man selbst blättert
-  if (snapshot.gameId !== lastChoice) {
-    lastChoice = snapshot.gameId;
-    openTab = getGame(snapshot.gameId).category;
-  }
-  const paintGames = () => {
-    const tabs = el('div', 'tabs');
-    tabs.append(...CATEGORIES.map(([key, title]) => {
-      const tab = el('button', 'tab', title);
-      tab.type = 'button';
-      tab.setAttribute('aria-pressed', key === openTab);
-      tab.onclick = () => { openTab = key; paintGames(); };
-      return tab;
-    }));
-    const grid = el('div', 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-3 xl:grid-cols-4 gap-2');
-    grid.append(...GAMES.filter((g) => g.category === openTab).map(tile));
-    $('games').replaceChildren(tabs, grid);
-  };
+  $('game-search').oninput = paintGames;
+  $('game-size').onchange = paintGames;
   paintGames();
-  $('game-count').textContent = `${GAMES.length} Spiele`;
 
   const game = getGame(snapshot.gameId);
+  $('chosen-game').textContent = `${game.emoji} ${game.name} · ${sizeText(game)}`;
   const settingsKey = JSON.stringify([game.id, snapshot.settings, isHost]);
-  if (settingsKey !== lastSettings) {
+  if (settingsKey !== lastSettings || !$('settings').childElementCount) {
     lastSettings = settingsKey;
     $('settings').replaceChildren(...optionsOf(game).map((option) => {
       const row = el('label', 'setting');

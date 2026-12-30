@@ -85,13 +85,23 @@
           <span id="player-count" class="muted"></span>
         </div>
         <ul id="players" class="grid sm:grid-cols-2 gap-2 mt-2"></ul>
+        <button id="ready" class="btn mint w-full mt-2" type="button" hidden></button>
       </section>
       <section class="panel !m-0">
         <div class="flex justify-between items-baseline">
           <h2>Spiel wählen</h2>
           <span id="game-count" class="muted"></span>
         </div>
-        <div id="games" class="games mt-2"></div>
+        <div class="flex gap-2 mt-2 flex-wrap">
+          <input id="game-search" class="field flex-1 min-w-0" type="search" placeholder="Spiel suchen…" aria-label="Spiel suchen">
+          <select id="game-size" class="field !w-auto" aria-label="Personenzahl">
+            <option value="0">Alle Größen</option>
+            <option value="2">zu 2</option><option value="3">zu 3</option><option value="4">zu 4</option><option value="5">zu 5</option>
+            <option value="6">zu 6</option><option value="7">zu 7</option><option value="8">zu 8</option><option value="10">zu 10</option>
+          </select>
+        </div>
+        <div id="game-tabs" class="tabs mt-2"></div>
+        <div id="games" class="games"></div>
       </section>
     </main>
 
@@ -116,6 +126,7 @@
       </form>
     </aside>
     <section id="launch" class="panel !m-0 text-center">
+      <p id="chosen-game" class="label"></p>
       <button id="start" class="btn primary big w-full" type="button" hidden></button>
       <p id="lobby-hint" class="muted mt-3"></p>
       <div id="settings" class="settings"></div>
