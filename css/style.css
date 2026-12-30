@@ -750,4 +750,10 @@ body.local .chat, body.local #code, body.local #copy, body.local .qr { display: 
 #help-steps strong { color: var(--gold); }
 /* Schach und Dame liegen gerade: gekippt wirkten die Figuren gestaucht und ineinandergeschoben */
 .tiles.chess, .tiles.check { transform: none; box-shadow: 0 0 0 7px #5a3a1c, 0 16px 30px #000a; }
-.tiles.chess .chessman { left: -9%; bottom: 3%; width: 128%; height: 116%; filter: drop-shadow(0 2px 2px #0007); }
+/* Figur mittig im Feld: je Figurentyp so verschoben, dass ihre Mitte auf der Feldmitte liegt */
+.tiles.chess .chessman { left: 0; width: 100%; height: 104%; top: -5%; bottom: auto; object-position: center; filter: drop-shadow(0 2px 2px #0007); }
+.tiles.chess .chessman[src*="schach-q"] { top: -10%; }
+.tiles.chess .chessman[src*="schach-b"] { top: -8.5%; }
+.tiles.chess .chessman[src*="schach-n"] { top: -12.5%; }
+.tiles.chess .chessman[src*="schach-r"] { top: -16.5%; }
+.tiles.chess .chessman[src*="schach-p"] { top: -21%; }
