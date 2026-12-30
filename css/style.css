@@ -711,3 +711,9 @@ body.local .chat, body.local #code, body.local #copy, body.local .qr { display: 
 @media (max-width: 520px) { .hand.tight .pcard:not(.p10) { font-size: 18px; padding-left: 3px; } .hand.tight .pcard .corner { font-size: 14px; } }
 .community { flex-wrap: nowrap; gap: 4px; width: 100%; }
 .community .pcard { flex: 0 1 80px; width: auto; min-width: 0; }
+.stage:has(.timeline) { flex-direction: row; flex-wrap: wrap; justify-content: center; align-content: flex-start; }
+.stage:has(.timeline) > * { flex: 1 1 100%; text-align: center; }
+.stage:has(.timeline) > button { flex: 0 0 auto; }
+.stage:has(.timeline) > .timeline { flex: 1 1 140px; width: auto; }
+.stage:has(.timeline) > .timeline:has(.songcard ~ .songcard ~ .songcard), .stage:has(.timeline) > .timeline:has(button) { flex-basis: 100%; }
+@media (min-width: 900px) { .tiles.ladder { width: min(100%, max(400px, 56vh)); } }
