@@ -146,7 +146,7 @@ function draggable(node, hand, { start: begin, end, sort, targets }) {
 }
 
 /** Ablage-Spiele: ziehen, auslegen, Karte antippen und dann abwerfen oder anlegen. */
-function meldView({ face, extra, accepts, canLay, aside }) {
+function meldView({ face, extra, accepts, ends, canLay, aside }) {
   return standard((parts) => {
     let chosen = null;
     let ctx = null;
@@ -168,7 +168,7 @@ function meldView({ face, extra, accepts, canLay, aside }) {
       // Mit Seitenkarte liegt alles Spielbare rechts daneben
       let board = stage;
       if (aside) {
-        board = el('div', 'board');
+        board = el('div', 'playarea');
         stage.append(row('withaside', aside(ctx), board));
       }
       const stack = face(null, mine && !state.drawn ? { onClick: () => send({ type: 'draw', from: 'stack' }) } : {});
@@ -177,8 +177,16 @@ function meldView({ face, extra, accepts, canLay, aside }) {
         state.top ? face(state.top, mine && !state.drawn ? { onClick: () => send({ type: 'draw', from: 'pile' }) } : {}) : el('div', 'pcard empty')));
       state.groups.forEach((group, i) => {
         const fits = mine && state.drawn && chosen !== null && state.hand[chosen] && canLay(ctx) && accepts(group, state.hand[chosen]);
-        const line = row(`group ${fits ? 'fits' : ''}`, el('span', 'who', name(group.owner)), ...group.cards.map((c) => face(c)));
-        if (fits) line.onclick = () => send({ type: 'add', i: chosen, group: i });
+        const line = row(`group ${fits ? 'fits' : ''}`, el('span', 'who', name(group.owner)), ...group.cards.map((c) => {
+          const node = face(c);
+          if (c.as) node.append(el('span', 'as', `= ${c.as}`));
+          return node;
+        }));
+        // Passt ein Joker vorne und hinten, wählt man die Seite
+        if (fits && ends(group, state.hand[chosen]).length > 1) {
+          line.children[0].after(act(el('button', 'btn', '◀ vorne'), () => send({ type: 'add', i: chosen, group: i, end: 'lo' })));
+          line.append(act(el('button', 'btn', 'hinten ▶'), () => send({ type: 'add', i: chosen, group: i, end: 'hi' })));
+        } else if (fits) line.onclick = () => send({ type: 'add', i: chosen, group: i });
         // Ziel zum Hinziehen: passt die Karte, wird sie angelegt
         targets.push({ node: line, add: (card) => (canLay(ctx) && accepts(group, card) ? { type: 'add', group: i } : null) });
         board.append(line);
@@ -206,7 +214,9 @@ function meldView({ face, extra, accepts, canLay, aside }) {
           },
           targets: () => (mine && state.drawn ? targets.flatMap((t) => {
             const action = t.add(state.hand[i]);
-            return action ? [{ node: t.node, drop: () => send({ ...action, i }) }] : [];
+            if (!action) return [];
+            const two = action.type === 'add' && ends(state.groups[action.group], state.hand[i]).length > 1;
+            return [{ node: t.node, drop: two ? () => { chosen = i; redraw(); } : () => send({ ...action, i }) }];
           }) : []),
         });
         hand.append(node);
@@ -237,6 +247,7 @@ function meldView({ face, extra, accepts, canLay, aside }) {
 export const phaseView = meldView({
   face: p10Card,
   accepts: p10.accepts,
+  ends: p10.ends,
   canLay: ({ state, me }) => !!state.laid[me],
   aside: phaseCard,
   extra: ({ state, me, mine, button }) => {
@@ -247,6 +258,7 @@ export const phaseView = meldView({
 export const rommeView = meldView({
   face: (card, options = {}) => (card ? playingCard(card, options) : playingCard(null, { ...options, back: true })),
   accepts: rm.accepts,
+  ends: rm.ends,
   canLay: ({ state, me }) => !!state.opened[me],
   extra: ({ state, me, mine, button }) => {
     if (!mine || !state.drawn) return;

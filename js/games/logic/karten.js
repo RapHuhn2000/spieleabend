@@ -43,14 +43,23 @@ export const phase10 = (() => {
         offer(picked, { lo, hi: lo + size - 1 });
       }
     }
-    // Wenige Joker zuerst
-    options.sort((a, b) => a.idx.filter((i) => hand[i].wild).length - b.idx.filter((i) => hand[i].wild).length);
+    // Wenige Joker zuerst; bei Gleichstand hängt der Joker hinten statt vorn
+    options.sort((a, b) => a.idx.filter((i) => hand[i].wild).length - b.idx.filter((i) => hand[i].wild).length || (b.lo ?? 0) - (a.lo ?? 0));
     for (const option of options) {
       const tail = find(hand, rest, new Set([...used, ...option.idx]));
       if (tail) return [option, ...tail];
     }
     return null;
   }
+
+  // Folgen liegen in Zahlenreihenfolge; ein Joker trägt den Wert, für den er steht
+  function arrange(group, list) {
+    if (group.type !== 'run') return list;
+    const wild = list.filter((c) => c.wild);
+    return Array.from({ length: group.hi - group.lo + 1 }, (_, k) => list.find((c) => c.n === group.lo + k) ?? { ...wild.pop(), as: group.lo + k });
+  }
+  /** Seiten, an denen ein Joker an eine Folge passt. */
+  const ends = (group, card) => (group.type !== 'run' || !card.wild ? [] : [group.lo > 1 && 'lo', group.hi < 12 && 'hi'].filter(Boolean));
 
   function accepts(group, card) {
     if (card.skip) return false;
@@ -117,7 +126,7 @@ export const phase10 = (() => {
   const need = (s, id) => PHASES[s.phaseOf[id] - 1];
 
   return {
-    PHASES, find, accepts, phaseText, need,
+    PHASES, find, accepts, ends, phaseText, need,
     create(ids, rnd, settings = {}) {
       const s = { ...base(ids), goal: settings.goal ?? 10, round: 1, dealer: 0, phaseOf: Object.fromEntries(ids.map((id) => [id, 1])), score: Object.fromEntries(ids.map((id) => [id, 0])) };
       deal(s, rnd);
@@ -143,7 +152,7 @@ export const phase10 = (() => {
         const groups = find(hand, need(s, id));
         if (!groups) fail('Deine Phase ist noch nicht vollständig.');
         const used = new Set(groups.flatMap((g) => g.idx));
-        for (const { idx, ...group } of groups) s.groups.push({ ...group, owner: id, cards: idx.map((i) => hand[i]) });
+        for (const { idx, ...group } of groups) s.groups.push({ ...group, owner: id, cards: arrange(group, idx.map((i) => hand[i])) });
         s.hands[id] = hand.filter((_, i) => !used.has(i));
         s.laid[id] = true;
         s.msg = `{${id}} legt Phase ${s.phaseOf[id]} aus!`;
@@ -153,11 +162,13 @@ export const phase10 = (() => {
         const group = s.groups[move.group];
         if (!card || !group || !accepts(group, card)) fail('Das passt dort nicht.');
         hand.splice(move.i, 1);
-        group.cards.push(card);
-        if (group.type === 'run') {
-          if (card.wild) { if (group.hi < 12) group.hi += 1; else group.lo -= 1; }
-          else if (card.n === group.hi + 1) group.hi += 1;
-          else group.lo -= 1;
+        if (group.type !== 'run') group.cards.push(card);
+        else if (card.wild ? (move.end === 'lo' && group.lo > 1) || group.hi >= 12 : card.n === group.lo - 1) {
+          group.lo -= 1;
+          group.cards.unshift(card.wild ? { ...card, as: group.lo } : card);
+        } else {
+          group.hi += 1;
+          group.cards.push(card.wild ? { ...card, as: group.hi } : card);
         }
         if (!hand.length) finishRound(s, id, rnd);
       } else if (move?.type === 'discard' && s.drawn) {
@@ -320,6 +331,7 @@ export const romme = (() => {
 
   return {
     find, accepts, canLay,
+    ends: (g, c) => (g.type !== 'run' || !joker(c) ? [] : [g.lo > 1 && 'lo', g.hi < 14 && 'hi'].filter(Boolean)),
     create(ids, rnd, settings = {}) {
       const stack = shuffle(cards(), rnd);
       const hands = Object.fromEntries(ids.map((id) => [id, stack.splice(0, 13)]));
@@ -343,7 +355,7 @@ export const romme = (() => {
         const found = canLay(s, id);
         if (!found) fail(s.opened[id] ? 'Keine fertige Gruppe auf der Hand.' : `Die erste Auslage braucht ${s.first} Punkte.`);
         const used = new Set(found.groups.flatMap((g) => g.idx));
-        for (const { idx, ...group } of found.groups) s.groups.push({ ...group, owner: id, cards: idx.map((i) => hand[i]) });
+        for (const { idx, ...group } of found.groups) s.groups.push({ ...group, owner: id, cards: idx.map((i, k) => (group.type === 'run' && joker(hand[i]) ? { ...hand[i], as: RANKS[(group.lo + k - 1) % 13] } : hand[i])) });
         s.hands[id] = hand.filter((_, i) => !used.has(i));
         s.opened[id] = true;
         s.msg = `{${id}} legt aus.`;
@@ -352,11 +364,13 @@ export const romme = (() => {
         const group = s.groups[move.group];
         if (!card || !group || !accepts(group, card)) fail('Das passt dort nicht.');
         hand.splice(move.i, 1);
-        group.cards.push(card);
-        if (group.type === 'run') {
-          if (joker(card)) { if (group.hi < 14) group.hi += 1; else group.lo -= 1; }
-          else if (group.hi < 14 && card.r === RANKS[group.hi % 13]) group.hi += 1;
-          else group.lo -= 1;
+        if (group.type !== 'run') group.cards.push(card);
+        else if (joker(card) ? (move.end === 'lo' && group.lo > 1) || group.hi >= 14 : !(group.hi < 14 && card.r === RANKS[group.hi % 13])) {
+          group.lo -= 1;
+          group.cards.unshift(joker(card) ? { ...card, as: RANKS[(group.lo - 1) % 13] } : card);
+        } else {
+          group.hi += 1;
+          group.cards.push(joker(card) ? { ...card, as: RANKS[(group.hi - 1) % 13] } : card);
         }
       } else if (move?.type === 'discard' && s.drawn) {
         const card = isInt(move.i, 0, hand.length - 1) ? hand[move.i] : null;

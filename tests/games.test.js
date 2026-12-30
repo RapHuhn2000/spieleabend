@@ -1,3 +1,4 @@
+import { phase10 } from '../js/games/logic/karten.js';
 import { LIEDER } from '../js/games/logic/woerter.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -123,4 +124,18 @@ test('Hitster: Widerspruch holt die Karte, Chips werden verrechnet', () => {
   assert.equal(s.chips.p2, 1);
   assert.equal(s.last.cover, 'https://is1-ssl.mzstatic.com/a.jpg');
   assert.equal(s.turn, 1);
+});
+
+test('Phase 10: Joker steht in der Folge an seinem Platz', () => {
+  const s = phase10.create(['a', 'b'], () => 0.5);
+  const n = (v) => ({ n: v, c: 0 });
+  s.phaseOf.a = 4;
+  s.turn = 0;
+  s.drawn = true;
+  s.hands.a = [n(2), n(4), n(5), n(6), n(7), n(8), { wild: true }, { wild: true }, n(12)];
+  let next = phase10.action(s, 'a', { type: 'lay' }, () => 0.5);
+  const values = () => next.groups[0].cards.map((c) => c.as ?? c.n);
+  assert.deepEqual(values(), [2, 3, 4, 5, 6, 7, 8]);
+  next = phase10.action(next, 'a', { type: 'add', i: 0, group: 0, end: 'lo' }, () => 0.5);
+  assert.deepEqual(values(), [1, 2, 3, 4, 5, 6, 7, 8]);
 });

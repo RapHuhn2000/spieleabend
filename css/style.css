@@ -313,7 +313,7 @@ button.bigcard { cursor: pointer; }
 
 /* Phase 10 */
 .withaside { display: flex; flex-wrap: wrap; gap: 14px; width: 100%; align-items: flex-start; justify-content: center; }
-.board { flex: 1 1 280px; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.playarea { flex: 1 1 280px; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 10px; }
 .phasecard { flex: 0 0 158px; padding: 8px; border-radius: 12px; background: #fff; color: #15101f; box-shadow: 0 6px 16px #0007; }
 .phasecard .title { display: block; text-align: center; margin-bottom: 4px; }
 .phasecard ol { list-style: none; margin: 0; padding: 0; }
@@ -326,7 +326,7 @@ button.bigcard { cursor: pointer; }
 .phasecard small { display: block; text-align: center; margin-top: 4px; font-weight: 800; color: #178a4a; }
 .sortable .pcard { touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
 .sortable .pcard.dragging { z-index: 5; cursor: grabbing; transition: none; scale: 1.12; box-shadow: 0 12px 24px #000a; }
-.board .hand { gap: 4px; }
+
 
 /* Phase-10-Karten: farbige Fläche, weißer Rand, große Zahl */
 .pcard.p10 { position: relative; width: 60px; height: 92px; overflow: hidden; border: 4px solid #fff; border-radius: 12px; color: #fff; background: #555; box-shadow: 0 6px 14px #0008, inset 0 0 0 1px #0002; }
@@ -352,7 +352,7 @@ button.pcard.p10:hover:not(:disabled) { transform: translateY(-10px) rotate(-2de
 .sortable .pcard.p10 { animation-duration: .4s; }
 .group .pcard.p10 { width: 40px; height: 60px; border-width: 3px; border-radius: 8px; }
 .group .pcard.p10 b { font-size: 18px; }
-.group .pcard.p10 span, .group .pcard.p10 .corner { display: none; }
+.group .pcard.p10 span:not(.as), .group .pcard.p10 .corner { display: none; }
 @media (max-width: 520px) {
   .pcard.p10 { width: 52px; height: 80px; }
   .pcard.p10 b { font-size: 25px; }
@@ -441,3 +441,52 @@ button.uno:not(.back):hover:not(:disabled) { transform: translateY(-14px) rotate
 .sortable .pcard.droptarget { translate: 0 -14px; }
 /* Gezogene Karte liegt über allem, auch über der Phasenkarte */
 .sortable .pcard.dragging { z-index: 30; animation: none !important; pointer-events: none; }
+
+/* Große Bildschirme: alles größer und besser lesbar */
+@media (min-width: 1280px) and (min-height: 700px) { html { font-size: 18px; } }
+@media (min-width: 2200px) and (min-height: 1000px) { html { font-size: 21px; } #room, header { max-width: 1760px !important; } }
+.tiles { width: min(100%, max(440px, 68vh)); }
+.tiles.ladder { width: min(100%, max(460px, 70vh)); }
+.tiles.codes { width: min(100%, 800px); gap: 7px; }
+.tiles.codes .tile { min-height: 64px; font-size: 1rem; }
+.board { width: min(100%, max(440px, 68vh)); }
+
+.maedn { width: min(100%, max(560px, 72vh)); }
+.paper { width: min(100%, max(440px, 62vh)); }
+.paper.small { width: min(100%, 280px); }
+.group .who { font-size: .9rem; }
+.played .who { font-size: .85rem; }
+.chip { font-size: .95rem; }
+.slot-btn { font-size: .9rem; }
+.goal { font-size: 1.05rem; }
+.status { font-size: 1.5rem; }
+.phasecard li { font-size: .82rem; }
+.answers .bigcard { width: min(100%, 220px); min-height: 120px; }
+.year { font-size: 1.05rem; }
+
+/* Weiche Übergänge überall */
+#game:not([hidden]), #lobby:not([hidden]), .launch:not([hidden]) { animation: enter .35s cubic-bezier(.22, 1, .36, 1); }
+@keyframes enter { from { opacity: 0; translate: 0 18px; } }
+.tile, .btn, .key, .holder, .scores li { transition: transform .18s cubic-bezier(.34, 1.45, .64, 1), filter .18s, background-color .3s, box-shadow .3s, border-color .3s; }
+button.tile:hover:not(:disabled) { transform: scale(1.07); filter: brightness(1.12); z-index: 2; }
+.btn:hover:not(:disabled) { transform: translateY(-2px) scale(1.03); }
+.btn:active:not(:disabled) { transform: scale(.95); }
+.status.mine { animation: yourturn 1.8s ease-in-out infinite; }
+@keyframes yourturn { 50% { scale: 1.06; text-shadow: 0 0 18px var(--accent); } }
+.scores li.active { transform: scale(1.02); }
+@media (prefers-reduced-motion: reduce) { #game, #lobby, .launch, .status.mine { animation: none !important; } }
+.tiles.chess .tile { font-size: clamp(30px, min(9vw, 7.4vh), 72px); }
+.tiles.ladder .tile { font-size: clamp(13px, 2.2vh, 22px); }
+.tiles.water .tile { font-size: clamp(11px, 2.4vh, 22px); }
+.dice .die, .tray .die { --die: clamp(54px, min(13vw, 10vh), 104px); }
+.sheet th, .sheet td { font-size: 1.05rem; height: 38px; }
+.keys { max-width: 600px; gap: 6px; }
+.keys .key, button.key { min-width: 44px; min-height: 48px; font-size: 1.15rem; }
+.letter { font-size: 1.8rem; min-width: 40px; }
+.holder .blank { width: var(--die); height: var(--die); border-radius: 18%; background: linear-gradient(145deg, #fff, #e6e2f0); color: #6b3fb5; font-size: calc(var(--die) * .5); box-shadow: 0 6px 14px #0006; }
+.holder .blank[hidden] { display: none; }
+.holder { --die: clamp(54px, min(13vw, 10vh), 104px); }
+
+/* Joker in einer Folge: zeigt den Wert, für den er steht */
+.group .pcard { position: relative; }
+.group .pcard .as { display: block; position: absolute; bottom: 2px; left: 0; right: 0; text-align: center; font-size: .75rem; font-weight: 700; background: #0f172a; color: #fff; border-radius: 6px; margin: 0 3px; }
