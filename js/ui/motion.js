@@ -40,9 +40,9 @@ export function motion(root) {
     node.animate([
       { translate: `${dx}px ${dy}px`, scale: 1, rotate: '0deg', zIndex: 5 },
       // in der Mitte des Weges hebt das Stück ab und neigt sich in Flugrichtung
-      { translate: `${dx / 2}px ${dy / 2 - 34}px`, scale: 1.3, rotate: `${dx > 0 ? -9 : 9}deg`, offset: 0.5, zIndex: 5 },
+      { translate: `${dx / 2}px ${dy / 2 - 18}px`, scale: 1.12, rotate: `${dx > 0 ? -4 : 4}deg`, offset: 0.5, zIndex: 5 },
       { translate: '0 0', scale: 1, rotate: '0deg', zIndex: 5 },
-    ], { duration: 600, easing: EASE });
+    ], { duration: 480, easing: EASE });
   }
 
   function enter(item, index) {
@@ -73,8 +73,8 @@ export function motion(root) {
     }
     // Karten werden ausgeteilt: von oben hereinfliegen und dabei umdrehen
     node.animate([
-      { opacity: 0, scale: 0.5, translate: '0 -90px', rotate: '-16deg', transform: 'rotateY(150deg)' },
-      { opacity: 1, scale: 1.18, translate: '0 6px', rotate: '3deg', transform: 'rotateY(0deg)', offset: 0.7 },
+      { opacity: 0, scale: 0.7, translate: '0 -48px', rotate: '-7deg', transform: 'rotateY(110deg)' },
+      { opacity: 1, scale: 1.05, translate: '0 3px', rotate: '1deg', transform: 'rotateY(0deg)', offset: 0.75 },
       { opacity: 1, scale: 1, translate: '0 0', rotate: '0deg', transform: 'rotateY(0deg)' },
     ], { duration: 560, delay, easing: EASE, fill: 'backwards' });
   }

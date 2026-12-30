@@ -8,8 +8,9 @@ export const phase10 = (() => {
     [['set', 3], ['set', 3]], [['set', 3], ['run', 4]], [['set', 4], ['run', 4]], [['run', 7]], [['run', 8]],
     [['run', 9]], [['set', 4], ['set', 4]], [['color', 7]], [['set', 5], ['set', 2]], [['set', 5], ['set', 3]],
   ];
-  const TEXT = { set: (n) => `${n} gleiche`, run: (n) => `${n}er-Folge`, color: (n) => `${n} einer Farbe` };
-  const phaseText = (p) => PHASES[p - 1].map(([type, n]) => TEXT[type](n)).join(' + ');
+  // Wortlaut der Phasenkarte aus der deutschen Spielanleitung
+  const NAMEN = ['Zwei Drillinge', 'Drilling und Viererfolge', 'Vierling und Viererfolge', 'Siebenerfolge', 'Achterfolge', 'Neunerfolge', 'Zwei Vierlinge', '7 Karten einer Farbe', 'Fünfling und Zwilling', 'Fünfling und Drilling'];
+  const phaseText = (p) => NAMEN[p - 1];
 
   function cards() {
     const list = [];

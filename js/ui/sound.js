@@ -1,15 +1,19 @@
 // Kurze Töne aus der Web Audio API – keine Audiodateien.
 import { store } from './dom.js';
 
+// [Tonhöhe, Beginn, Dauer, Lautstärke] – leise, kurz und weich
 const TONES = {
-  click: [[440, 0, 0.05]],
-  join: [[523, 0, 0.09], [784, 0.09, 0.14]],
-  chat: [[880, 0, 0.06]],
-  turn: [[660, 0, 0.08], [990, 0.1, 0.12]],
-  roll: [[190, 0, 0.05], [260, 0.07, 0.05], [220, 0.14, 0.05], [330, 0.22, 0.08]],
-  card: [[300, 0, 0.04], [600, 0.03, 0.07]],
-  win: [[523, 0, 0.14], [659, 0.13, 0.14], [784, 0.26, 0.14], [1047, 0.39, 0.4]],
-  error: [[180, 0, 0.18]],
+  click: [[520, 0, 0.05, 0.03]],
+  join: [[523, 0, 0.14, 0.05], [784, 0.08, 0.22, 0.04]],
+  chat: [[740, 0, 0.09, 0.025]],
+  turn: [[587, 0, 0.16, 0.05], [880, 0.1, 0.3, 0.035]],
+  win: [[523, 0, 0.3, 0.06], [659, 0.12, 0.3, 0.06], [784, 0.24, 0.3, 0.05], [1047, 0.36, 0.7, 0.04]],
+  error: [[220, 0, 0.14, 0.05], [185, 0.1, 0.18, 0.04]],
+};
+// Karten und Würfel klingen als gefiltertes Rauschen: [Beginn, Dauer, Filter in Hz, Lautstärke]
+const NOISE = {
+  card: [[0, 0.09, 2600, 0.06]],
+  roll: [[0, 0.05, 1500, 0.09], [0.07, 0.045, 1900, 0.07], [0.15, 0.05, 1300, 0.08], [0.24, 0.07, 1700, 0.06]],
 };
 
 let context = null;
@@ -33,19 +37,46 @@ export function toggleMute() {
   return muted;
 }
 
+function envelope(at, length, level) {
+  const gain = context.createGain();
+  gain.gain.setValueAtTime(0.0001, at);
+  gain.gain.exponentialRampToValueAtTime(level, at + 0.012);
+  gain.gain.exponentialRampToValueAtTime(0.0001, at + length);
+  gain.connect(context.destination);
+  return gain;
+}
+
+let noise = null;
+const lastPlayed = {};
+
 export function play(name) {
   if (muted || !context || context.state !== 'running') return;
-  for (const [frequency, start, length] of TONES[name] ?? []) {
+  // Derselbe Ton nicht mehrmals auf einmal
+  if (context.currentTime - (lastPlayed[name] ?? -1) < 0.15) return;
+  lastPlayed[name] = context.currentTime;
+  for (const [frequency, start, length, level] of TONES[name] ?? []) {
     const at = context.currentTime + start;
     const oscillator = context.createOscillator();
-    const gain = context.createGain();
-    oscillator.type = 'triangle';
+    oscillator.type = 'sine';
     oscillator.frequency.value = frequency;
-    gain.gain.setValueAtTime(0.0001, at);
-    gain.gain.exponentialRampToValueAtTime(0.12, at + 0.01);
-    gain.gain.exponentialRampToValueAtTime(0.0001, at + length);
-    oscillator.connect(gain).connect(context.destination);
+    oscillator.connect(envelope(at, length, level));
     oscillator.start(at);
     oscillator.stop(at + length + 0.02);
+  }
+  for (const [start, length, frequency, level] of NOISE[name] ?? []) {
+    if (!noise) {
+      noise = context.createBuffer(1, context.sampleRate / 2, context.sampleRate);
+      const data = noise.getChannelData(0);
+      for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+    }
+    const at = context.currentTime + start;
+    const source = context.createBufferSource();
+    const filter = context.createBiquadFilter();
+    source.buffer = noise;
+    filter.type = 'bandpass';
+    filter.frequency.value = frequency;
+    source.connect(filter).connect(envelope(at, length, level));
+    source.start(at);
+    source.stop(at + length + 0.02);
   }
 }

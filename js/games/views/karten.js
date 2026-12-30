@@ -82,15 +82,23 @@ function handOrder() {
 function draggable(node, hand, { start: begin, end, sort, targets }) {
   let dragged = false;
   const near = (box, x, y, pad) => x >= box.left - pad && x <= box.right + pad && y >= box.top - pad && y <= box.bottom + pad;
-  // Die Handkarte, die der Loslassstelle am nächsten liegt (auch bei zwei Reihen)
+  // Plätze der Hand beim Anheben; sie bleiben fest, auch während die Karten ausweichen
+  let spots = [];
+  const measure = () => { spots = [...hand.children].map((child) => child.getBoundingClientRect()); };
   const slot = (x, y) => {
-    const spots = [...hand.children].map((child) => {
-      const box = child.getBoundingClientRect();
-      // die gezogene Karte zählt mit ihrem alten Platz
-      const [sx, sy] = child === node ? child.style.translate.split(' ').map((v) => parseFloat(v) || 0).concat(0) : [0, 0];
-      return Math.hypot(x - (box.left - sx + box.width / 2), y - (box.top - sy + box.height / 2));
+    const far = spots.map((box) => Math.hypot(x - (box.left + box.width / 2), y - (box.top + box.height / 2)));
+    return far.indexOf(Math.min(...far));
+  };
+  // Die anderen Karten rücken zur Seite und lassen dort eine Lücke, wo losgelassen würde
+  const gap = (to) => {
+    const from = [...hand.children].indexOf(node);
+    [...hand.children].forEach((child, k) => {
+      if (child === node) return;
+      let at = k;
+      if (to !== null && k > from && k <= to) at = k - 1;
+      else if (to !== null && k < from && k >= to) at = k + 1;
+      child.style.translate = at === k ? '' : `${spots[at].left - spots[k].left}px ${spots[at].top - spots[k].top}px`;
     });
-    return spots.indexOf(Math.min(...spots));
   };
   node.addEventListener('pointerdown', (first) => {
     if (first.button > 0) return;
@@ -109,14 +117,16 @@ function draggable(node, hand, { start: begin, end, sort, targets }) {
       if (!dragged) {
         if (Math.hypot(dx, dy) < 8) return;
         dragged = true;
+        measure();
         node.classList.add('dragging');
+        hand.classList.add('dragsort');
         begin();
       }
       node.style.translate = `${dx}px ${dy}px`;
       const target = aim(event);
       const inHand = near(hand.getBoundingClientRect(), event.clientX, event.clientY, 50);
-      const over = target?.node ?? (inHand ? hand.children[slot(event.clientX, event.clientY)] : null);
-      mark(over === node ? null : over);
+      gap(!target && inHand ? slot(event.clientX, event.clientY) : null);
+      mark(target?.node ?? null);
     };
     const stop = (event) => {
       if (event.pointerId !== first.pointerId) return;
@@ -132,8 +142,9 @@ function draggable(node, hand, { start: begin, end, sort, targets }) {
       end(() => {
         if (target) target.drop();
         else if (place !== null) sort(place);
+        hand.classList.remove('dragsort');
         node.classList.remove('dragging');
-        node.style.translate = '';
+        for (const child of hand.children) child.style.translate = '';
       });
     };
     addEventListener('pointermove', move);

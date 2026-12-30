@@ -28,9 +28,10 @@ export function playingCard(card, { onClick, disabled, selected, back } = {}) {
   }
   if (card.s >= 2) node.classList.add('red');
   if (selected) node.classList.add('selected');
-  const rank = { J: 'B', Q: 'D' }[card.r] ?? card.r;
-  node.append(el('b', '', rank), el('span', '', card.s === null ? '🃏' : SUITS[card.s]));
-  node.setAttribute('aria-label', `${card.s === null ? 'Joker' : SUITS[card.s]} ${rank}`);
+  if (card.s === null) node.classList.add('joker');
+  const rank = card.s === null ? '★' : { J: 'B', Q: 'D' }[card.r] ?? card.r;
+  node.append(el('b', '', rank), el('span', '', card.s === null ? 'Joker' : SUITS[card.s]));
+  node.setAttribute('aria-label', card.s === null ? 'Joker' : `${SUITS[card.s]} ${rank}`);
   return node;
 }
 
