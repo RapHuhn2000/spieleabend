@@ -1101,3 +1101,4 @@ img.cup { width: 130px; height: 130px; object-fit: contain; background: none; bo
 .flying { position: fixed; left: 0; top: 0; z-index: 60; pointer-events: none; filter: drop-shadow(0 6px 6px #000a); }
 img.sk-bill { width: 3.6rem; }
 img.cs-coin { width: 2.6rem; }
+.gart img.gtitel[src*='/logo/'] { border-radius: 8px; padding: 4px 6px; }
