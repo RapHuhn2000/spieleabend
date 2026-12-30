@@ -2,17 +2,52 @@
 const FOCUSABLE = 'button:not([disabled]), select:not([disabled]), input:not([disabled]), [tabindex="0"]';
 const ARROWS = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
 
+const shown = (node) => node.offsetParent !== null && !node.disabled;
+// Bei offenem Fenster (Anleitung, Einstellungen) bleibt der Fokus darin
+const targets = () => [...(document.querySelector('dialog[open]') ?? document).querySelectorAll(FOCUSABLE)].filter(shown);
+const keyOf = (node) => node.id || `${node.tagName}|${node.getAttribute('aria-label') ?? ''}|${node.textContent.trim().slice(0, 40)}`;
+const middle = (node) => { const r = node.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+const AREAS = '#game, #lobby, #launch, #home, header';
+
+let last = null;
+function note(event) {
+  const node = event.target;
+  if (!node.matches?.(FOCUSABLE)) return;
+  const [x, y] = middle(node);
+  last = { node, key: keyOf(node), area: node.closest(AREAS), x, y };
+}
+
+// Nach einem Neuzeichnen ist das gewählte Element weg: wieder dorthin, nicht an den Seitenanfang
+function restore() {
+  if (document.activeElement && document.activeElement !== document.body) return;
+  const all = targets();
+  let next = all.find((node) => node === last?.node) ?? all.find((node) => keyOf(node) === last?.key);
+  if (!next && last?.area?.offsetParent) {
+    const away = (node) => { const [x, y] = middle(node); return Math.hypot(x - last.x, y - last.y); };
+    next = all.filter((node) => last.area.contains(node)).sort((a, b) => away(a) - away(b))[0];
+  }
+  next ??= ['#again', '#start', '.game.chosen', '#game-help', '#screen']
+    .map((selector) => all.find((node) => node.matches(selector))).find(Boolean) ?? all[0];
+  next?.focus({ preventScroll: true });
+}
+
+let restoring = false;
+const keep = new MutationObserver(() => {
+  if (restoring) return;
+  restoring = true;
+  requestAnimationFrame(() => { restoring = false; restore(); });
+});
+
 function move(event) {
   const way = ARROWS[event.key];
   if (!way || event.defaultPrevented) return;
   const active = document.activeElement;
   // In Listen und Eingabefeldern behalten die Pfeile ihre normale Aufgabe
   if (active?.matches('select, input') && way[0]) return;
-  const all = [...document.querySelectorAll(FOCUSABLE)].filter((node) => node.offsetParent !== null);
+  const all = targets();
   if (!all.length) return;
   event.preventDefault();
-  if (!active || active === document.body) return all[0].focus();
-  const middle = (node) => { const r = node.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+  if (!active || active === document.body) return restore();
   const [x, y] = middle(active);
   let best = null;
   let score = Infinity;
@@ -64,6 +99,9 @@ export function screenMode(screen) {
   on = active;
   const method = active ? 'addEventListener' : 'removeEventListener';
   window[method]('keydown', move);
+  document[method]('focusin', note);
+  if (active) keep.observe(document.body, { subtree: true, childList: true, attributeFilter: ['hidden', 'disabled'] });
+  else keep.disconnect();
 }
 
 // Auf dem gemeinsamen Bildschirm wird nicht gescrollt: das Spiel wird passend verkleinert
