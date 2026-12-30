@@ -1,5 +1,5 @@
 // UNO-Regeln (rein, ohne DOM). Karte: { c: Farbe 0..3 oder null, v: '0'..'9' | 'skip' | 'rev' | '+2' | 'wild' | '+4' }
-import { RoomError } from '../../core/room.js';
+import { RoomError } from '../../core/errors.js';
 
 export function deck() {
   const cards = [];

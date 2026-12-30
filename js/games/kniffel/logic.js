@@ -1,5 +1,5 @@
 // Kniffel-Regeln (rein, ohne DOM).
-import { RoomError } from '../../core/room.js';
+import { RoomError } from '../../core/errors.js';
 
 export const CATEGORIES_OF_SHEET = [
   ['n1', 'Einser'], ['n2', 'Zweier'], ['n3', 'Dreier'], ['n4', 'Vierer'], ['n5', 'Fünfer'], ['n6', 'Sechser'],

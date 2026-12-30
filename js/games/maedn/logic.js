@@ -1,6 +1,6 @@
 // Regeln von „Mensch ärgere dich nicht“ (rein, ohne DOM).
 // Position einer Figur, aus Sicht des eigenen Sitzes: -1 Haus, 0..39 Laufbahn, 40..43 Ziel.
-import { RoomError } from '../../core/room.js';
+import { RoomError } from '../../core/errors.js';
 
 export const HOME = -1;
 export const TRACK_LENGTH = 40;
