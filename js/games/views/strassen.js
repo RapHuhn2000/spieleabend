@@ -14,6 +14,23 @@ const ABOUT = {
 };
 
 // Lange Namen nur an sinnvollen Stellen trennen
+const asset = (name) => new URL(`../../../assets/fig/${name}.webp`, import.meta.url).href;
+const picture = (name, className) => {
+  const node = el('img', className);
+  node.src = asset(name);
+  node.alt = '';
+  node.draggable = false;
+  return node;
+};
+/** Spielfigur mit Ring in der Spielerfarbe und kleinem Spielerzeichen. */
+const figure = (id, player) => {
+  const node = el('span', 'sk-token');
+  node.dataset.k = id;
+  node.style.setProperty('--c', player?.color ?? '#888');
+  node.append(picture(`figur-${(Number(id.slice(1)) || 0) % 8}`), el('small', '', player?.avatar ?? '?'));
+  return node;
+};
+
 const soft = (text) => text.replace(/(?<=\p{L}{3})(straße|gasse|weg|platz|bahnhof|steuer|werk|schaft|garten|hügel|warte|promenade|turmweg)/gu, '­$1');
 
 /** Ragt ein Text aus seinem Feld, wird nur in diesem Feld alles kleiner. */
@@ -73,7 +90,7 @@ export const strassenView = standard(() => {
     const path = [from];
     while (!jumps && path.at(-1) !== to) path.push((path.at(-1) + (back ? 39 : 1)) % 40);
     if (jumps) path.push(to);
-    const ghost = badge(ctx.player(id));
+    const ghost = figure(id, ctx.player(id));
     ghost.classList.add('sk-ghost');
     node.append(ghost);
     token.style.visibility = 'hidden';
@@ -190,8 +207,8 @@ export const strassenView = standard(() => {
       if (f.type === 'street') {
         const houses = state.houses[i] ?? 0;
         const stripe = el('i', 'sk-stripe');
-        if (houses === 5) stripe.append(el('b', 'sk-hotel', 'H'));
-        else for (let n = 0; n < houses; n++) stripe.append(el('b', 'sk-house'));
+        if (houses === 5) stripe.append(picture('hotel', 'sk-hotel'));
+        else for (let n = 0; n < houses; n++) stripe.append(picture('haus', 'sk-house'));
         if (houses) cell.classList.add('has-houses');
         stripe.style.background = COLORS[f.group];
         cell.append(stripe);
@@ -216,10 +233,8 @@ export const strassenView = standard(() => {
       if (here.length) {
         const tokens = el('span', 'sk-tokens');
         tokens.append(...here.map((id) => {
-          const token = badge(player(id));
-          token.classList.add('sk-token');
+          const token = figure(id, player(id));
           if (id === turn && !state.over) token.classList.add('active');
-          token.dataset.k = id;
           return token;
         }));
         cell.append(tokens);

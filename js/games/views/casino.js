@@ -9,6 +9,15 @@ const TABLES = [['slot', '🎰 Automaten'], ['roulette', '🎡 Roulette'], ['jac
 const OUTSIDE = [['d1', '1–12'], ['d2', '13–24'], ['d3', '25–36'], ['low', '1–18'], ['even', 'Gerade'], ['red', 'Rot'], ['black', 'Schwarz'], ['odd', 'Ungerade'], ['high', '19–36']];
 const SUITS = ['♠', '♥', '♦', '♣'];
 const RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'B', 'D', 'K'];
+const asset = (path) => new URL(`../../../assets/${path}.webp`, import.meta.url).href;
+/** Gerendertes Walzensymbol; das Zeichen bleibt als Ersatztext. */
+const symbol = (m, k) => {
+  const node = el('img', 'cs-symbol');
+  node.src = asset(`casino/m${m}-${k}`);
+  node.alt = MACHINES[m].symbols[k];
+  node.draggable = false;
+  return node;
+};
 const colorOf = (n) => (n === 0 ? 'green' : RED.includes(n) ? 'red' : 'black');
 
 const act = (label, run, className = '') => {
@@ -58,17 +67,24 @@ export const casinoView = standard(() => {
 
   const banner = el('div', 'cs-banner');
 
-  const fill = (reel, symbols, column) => {
-    reel.strip.replaceChildren(...column.map((s) => el('span', s === WILD ? 'wild' : '', symbols[s])));
+  const fill = (reel, m, column) => {
+    reel.strip.replaceChildren(...column.map((s) => {
+      const cell = el('span', s === WILD ? 'wild' : '');
+      cell.append(symbol(m, s));
+      return cell;
+    }));
   };
+  const lever = el('div', 'cs-lever');
+  lever.append(el('i'));
 
   /** Walzen laufen nacheinander aus, danach leuchten die Treffer. */
   const rollReels = (result) => {
     const { symbols } = MACHINES[result.machine];
     let longest = 0;
+    lever.firstChild?.animate?.([{ transform: 'translateY(0)' }, { transform: 'translateY(5.5rem)' }, { transform: 'translateY(0)' }], { duration: 650, easing: 'ease-in-out' });
     reels.forEach((reel, x) => {
       const filler = Array.from({ length: 14 + x * 6 }, () => Math.floor(Math.random() * symbols.length));
-      fill(reel, symbols, [...result.grid[x], ...filler, ...reel.shown]);
+      fill(reel, result.machine, [...result.grid[x], ...filler, ...reel.shown]);
       reel.shown = result.grid[x];
       reel.machine = result.machine;
       const distance = filler.length + 3;
@@ -144,11 +160,12 @@ export const casinoView = standard(() => {
       if (reel.machine !== machine) {
         reel.machine = machine;
         reel.shown = [0, 1, 2].map(() => Math.floor(Math.random() * symbols.length));
-        fill(reel, symbols, reel.shown);
+        fill(reel, machine, reel.shown);
       }
     }
     const frame = el('div', `cs-machine m${machine}`);
-    frame.append(el('div', 'cs-marquee', `${MACHINES[machine].emoji} ${MACHINES[machine].name}`), cabinet, banner);
+    frame.append(el('div', 'cs-marquee', `${MACHINES[machine].emoji} ${MACHINES[machine].name}`), cabinet, banner, lever);
+    lever.onclick = () => go.click();
     box.append(picker, frame);
     if (!free) box.append(betRow('Einsatz', bet, (v) => { bet = v; }, cash));
     const go = act(free ? `🎁 Freispiel drehen (noch ${free.n})` : '🎰 Drehen', () => send(free ? { type: 'slot' } : { type: 'slot', machine, bet }), 'primary big cs-go');
@@ -156,7 +173,11 @@ export const casinoView = standard(() => {
     box.append(go);
     const table = el('details', 'cs-paytable');
     table.append(el('summary', '', 'Gewinntabelle (3 · 4 · 5 Gleiche, mal Einsatz)'));
-    symbols.forEach((symbol, k) => table.append(el('div', '', `${symbol}  ${PAYS[k].map((p) => `×${Math.round(p * MACHINES[machine].rate * 10) / 10}`).join('  ·  ')}`)));
+    symbols.forEach((_, k) => {
+      const row = el('div', 'cs-payrow');
+      row.append(symbol(machine, k), el('span', '', PAYS[k].map((p) => `×${Math.round(p * MACHINES[machine].rate * 10) / 10}`).join('  ·  ')));
+      table.append(row);
+    });
     table.append(el('p', '', MACHINES[machine].free ? `${symbols[WILD]} ersetzt alles; 3 davon irgendwo geben ${FREE_SPINS} Freispiele.` : `${symbols[WILD]} ersetzt jedes Symbol.`));
     box.append(table);
   };

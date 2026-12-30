@@ -371,11 +371,11 @@ def scene():
         o = bpy.data.objects.new('l', l); s.collection.objects.link(o); o.location = loc
         o.rotation_euler = (-Vector(loc) + Vector((0,0,1))).to_track_quat('-Z','Y').to_euler()
 
-def shoot(name):
+def shoot(name, view=(0.12,-1,.62)):
     s = bpy.context.scene
     cam = bpy.data.cameras.new('c'); cam.lens = 70
     o = bpy.data.objects.new('c', cam); s.collection.objects.link(o); s.camera = o
-    direction = Vector((0.12,-1,.62)).normalized()
+    direction = Vector(view).normalized()
     o.rotation_euler = (-direction).to_track_quat('-Z','Y').to_euler()
     o.location = direction * 20
     # Kamera so weit heranholen, dass alles gerade ins Bild passt
@@ -389,7 +389,7 @@ def shoot(name):
     s.render.filepath = f'{OUT}/{name}.webp'
     bpy.ops.render.render(write_still=True)
 
-for name, build in GAMES.items():
+for name, build in (GAMES.items() if __name__ == "__main__" else ()):
     if ONLY and name not in ONLY: continue
     random.seed(1)
     scene(); build(); shoot(name)

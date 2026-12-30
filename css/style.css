@@ -1055,3 +1055,19 @@ body.screen .sk-board { width: min(100%, 40rem); }
 .cat-casino { --art1: #b01e4a; --art2: #3a0a20; }
 body.screen .gart { height: 80px; aspect-ratio: auto; }
 body.screen .gart img.gtitel { height: 100%; }
+/* Gerenderte Figuren, Häuser, Walzensymbole und Hebel */
+.sk-token { position: relative; display: inline-flex; width: 5.8cqw; height: 5.8cqw; border-radius: 50%; background: radial-gradient(circle at 50% 70%, #fff, #ffffffcc 55%, var(--c) 100%); border: .35cqw solid var(--c); box-shadow: 0 .3cqw .8cqw #000a; }
+.sk-token img { position: absolute; left: -12%; top: -22%; width: 124%; height: 124%; object-fit: contain; }
+.sk-token small { position: absolute; right: -.5cqw; bottom: -.5cqw; font-size: 1.3cqw; line-height: 1; }
+.sk-token.active { animation: sk-bob .9s ease-in-out infinite; z-index: 1; }
+.sk-ghost.sk-token { width: 7.5cqw; height: 7.5cqw; }
+.sk-house, .sk-hotel { background: none; clip-path: none; object-fit: contain; }
+.sk-house { width: 2.7cqw; height: 2.7cqw; }
+.sk-hotel { width: 4.4cqw; height: 2.8cqw; }
+.cs-strip img.cs-symbol { width: 92%; height: 92%; object-fit: contain; }
+.cs-picker img { height: 1.6rem; }
+.cs-payrow { display: flex; align-items: center; justify-content: center; gap: .6rem; }
+.cs-payrow img { width: 2rem; height: 2rem; }
+.cs-machine { position: relative; margin-right: 2.2rem; margin-left: 2.2rem; }
+.cs-lever { position: absolute; right: -2.3rem; top: 32%; width: .7rem; height: 7rem; border-radius: 99px; background: linear-gradient(90deg, #777, #eee, #777); cursor: pointer; }
+.cs-lever i { position: absolute; left: 50%; top: -1rem; width: 2.2rem; height: 2.2rem; translate: -50% 0; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ff9a9a, #c4101c 60%, #5a040a); box-shadow: 0 4px 8px #000a; }
