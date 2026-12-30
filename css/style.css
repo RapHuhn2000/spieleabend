@@ -1087,3 +1087,7 @@ body:has(#game:not([hidden])[data-cat="brett"]) { background: linear-gradient(#0
 body:has(#game:not([hidden])[data-cat="karten"]) { background: linear-gradient(#0e0a1fcc, #0e0a1f99 40%, #0e0a1fcc), url("../assets/raum/karten.webp") center bottom / cover fixed; }
 body:has(#game:not([hidden])[data-cat="wuerfel"]) { background: linear-gradient(#0e0a1fcc, #0e0a1f99 40%, #0e0a1fcc), url("../assets/raum/wuerfel.webp") center bottom / cover fixed; }
 body:has(#game:not([hidden])[data-cat="party"]) { background: linear-gradient(#0e0a1fcc, #0e0a1f99 40%, #0e0a1fcc), url("../assets/raum/party.webp") center bottom / cover fixed; }
+/* Auf großen Bildschirmen nutzen die Spielbretter die Höhe aus */
+@media (min-width: 901px) and (min-height: 700px) {
+  body:not(.tv):not(.screen) #game :is(.board, .maedn, .tiles:not(.codes, .water)) { width: min(100%, clamp(560px, 100vh - 17rem, 900px)); }
+}
