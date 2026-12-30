@@ -104,6 +104,7 @@ export function join(room, profile, token, now) {
     known.online = true;
     return known;
   }
+  if (room.locked) fail('Dieser Raum ist geschlossen. Bitte den Gastgeber, ihn zu öffnen.');
   if (room.match) fail('In diesem Raum läuft gerade eine Runde. Versuch es gleich nochmal.');
   if (seats(room) >= MAX_PLAYERS) fail(`Der Raum ist voll (${MAX_PLAYERS} Personen).`);
   const data = cleanProfile(profile, room.players.length, room.players);
@@ -284,6 +285,10 @@ export function handle(room, id, msg, now, rnd) {
       room.options[room.gameId] = { ...room.options[room.gameId], [msg.key]: msg.value };
       return;
     }
+    case 'lock':
+      hostOnly(id);
+      room.locked = !room.locked;
+      return;
     case 'bot':
       hostOnly(id);
       addBot(room);
@@ -333,6 +338,7 @@ export function snapshot(room, id) {
     code: room.code,
     me: id,
     host: HOST_ID,
+    locked: !!room.locked,
     gameId: room.gameId,
     settings: settingsFor(room, room.gameId),
     players: room.players.map(({ id: pid, name, avatar, color, online, bot, screen }) => ({ id: pid, name, avatar, color, online, bot: !!bot, screen: !!screen })),

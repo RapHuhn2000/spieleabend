@@ -12,6 +12,7 @@ import { newCode, newToken, normalizeCode } from './core/codes.js';
 import { getGame } from './games/registry.js';
 import { startHost } from './net/host.js';
 import { joinHost } from './net/guest.js';
+import { startLocal, localRoom } from './net/local.js';
 
 const SEAT = 'spa-seat';       // je Tab (sessionStorage): übersteht Neuladen
 const PROFILE = 'spa-profile'; // je Gerät (localStorage)
@@ -84,6 +85,9 @@ function goHome(message = '') {
   router.close();
   countdown(null);
   screenMode(false);
+  document.body.classList.remove('local');
+  holder = null;
+  $('handover').hidden = true;
   chat.reset();
   setStatus('online');
   $('error').textContent = message;
@@ -133,7 +137,13 @@ function onState(snapshot) {
   last = snapshot;
   $('code').textContent = snapshot.code;
   screenMode(!!snapshot.players.find((p) => p.id === snapshot.me)?.screen);
-  invite(snapshot.code);
+  const local = !!session?.local;
+  document.body.classList.toggle('local', local);
+  if (!local) invite(snapshot.code);
+  $('lock').hidden = local || !session?.isHost;
+  $('lock').textContent = snapshot.locked ? '🔒 Niemand kommt mehr rein' : '🔓 Raum ist offen';
+  $('lock').setAttribute('aria-pressed', snapshot.locked);
+  if (local) handover(snapshot);
   chat.render(snapshot);
   const inGame = !!snapshot.match;
   show(inGame ? 'game' : 'lobby');
@@ -143,13 +153,27 @@ function onState(snapshot) {
     if (!before?.match) play('turn');
     router.render(snapshot);
     countdown(snapshot.match);
-    $('to-lobby').hidden = snapshot.me !== snapshot.host;
-    $('again').hidden = snapshot.me !== snapshot.host || !snapshot.match.state.over;
+    $('to-lobby').hidden = !session?.isHost;
+    $('again').hidden = !session?.isHost || !snapshot.match.state.over;
   } else {
     router.close();
     countdown(null);
     renderLobby(snapshot, send);
   }
+}
+
+// Beim Weiterreichen erst verdecken, damit niemand fremde Karten sieht
+let holder = null;
+function handover(snapshot) {
+  const match = snapshot.match;
+  if (!match) holder = null;
+  if (!match || match.state.over) { $('handover').hidden = true; return; }
+  if (holder === snapshot.me) return;
+  holder = snapshot.me;
+  router.close();
+  $('handover-name').textContent = snapshot.players.find((p) => p.id === snapshot.me)?.name ?? '';
+  $('handover').hidden = false;
+  $('handover-ok').focus();
 }
 
 const callbacks = {
@@ -214,6 +238,31 @@ $('screen').onclick = () => {
   host(createRoom(newCode(), profile, newToken(), Date.now(), true), true);
 };
 
+function playLocal(room) {
+  enterRoomView(room.code);
+  session = startLocal({
+    room,
+    onError: callbacks.onError,
+    onState(snapshot, current) {
+      store.set('sessionStorage', SEAT, { local: true, room: current });
+      onState(snapshot);
+    },
+  });
+}
+
+$('local').onclick = () => {
+  const names = (prompt('Wer spielt mit? Namen mit Komma trennen:', profile.name ? `${profile.name}, ` : '') ?? '')
+    .split(',').map(cleanName).filter(Boolean).slice(0, 10);
+  if (names.length < 2) {
+    $('error').textContent = 'Mindestens zwei Namen, mit Komma getrennt.';
+    return;
+  }
+  playLocal(localRoom(names, profile));
+};
+
+$('handover-ok').onclick = () => { $('handover').hidden = true; };
+$('lock').onclick = () => send({ t: 'lock' });
+
 $('join-form').onsubmit = (event) => {
   event.preventDefault();
   if (!online() || !takeProfile()) return;
@@ -226,7 +275,7 @@ $('join-form').onsubmit = (event) => {
 };
 
 $('leave').onclick = () => {
-  if (session?.isHost && !confirm('Raum schließen? Alle werden getrennt.')) return;
+  if (session?.isHost && !confirm(session.local ? 'Spielabend beenden?' : 'Raum schließen? Alle werden getrennt.')) return;
   session?.close(true);
   goHome();
 };
@@ -269,7 +318,9 @@ if (invited) $('join-code').value = invited;
 const seat = store.get('sessionStorage', SEAT);
 // Ein Einladungslink in einen anderen Raum geht vor
 const seatCode = seat?.host ? seat.room?.code : seat?.code;
-if (seatCode && (!invited || invited === seatCode) && window.Peer) {
+if (seat?.local && !invited) {
+  playLocal(restore(seat.room));
+} else if (seatCode && (!invited || invited === seatCode) && window.Peer) {
   if (seat.host) host(restore(seat.room), false);
   else guest(seat.code, seat.token, true);
 } else {

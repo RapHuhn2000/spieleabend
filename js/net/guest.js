@@ -1,5 +1,5 @@
 // Gast-Seite: verbindet sich mit dem Gastgeber, sendet Aktionen, empfängt den Stand.
-import { peerId, PING_EVERY, HOST_SILENT_AFTER } from './config.js';
+import { peerId, PING_EVERY, HOST_SILENT_AFTER, VERSION } from './config.js';
 
 export function joinHost({ code, token, profile, rejoin, onState, onStatus, onError, onFatal }) {
   let peer = null;
@@ -37,7 +37,7 @@ export function joinHost({ code, token, profile, rejoin, onState, onStatus, onEr
     mine.on('open', () => {
       if (closed || peer !== mine) return;
       const link = conn = mine.connect(peerId(code), { reliable: true });
-      link.on('open', () => send({ t: 'hello', token, profile }));
+      link.on('open', () => send({ t: 'hello', v: VERSION, token, profile }));
       link.on('data', (data) => { if (!closed && conn === link) receive(data); });
       link.on('close', () => { if (!closed && conn === link) { conn = null; again(2000); } });
     });

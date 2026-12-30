@@ -1,5 +1,5 @@
 // Gastgeber-Seite: nimmt Verbindungen an, führt den Raum und verteilt den Stand.
-import { peerId, PING_EVERY, MAX_MESSAGE } from './config.js';
+import { peerId, PING_EVERY, MAX_MESSAGE, VERSION } from './config.js';
 import { join, touch, leave, handle, snapshot, updatePresence, tick, RoomError, HOST_ID } from '../core/room.js';
 import { newCode, random } from '../core/codes.js';
 
@@ -50,11 +50,16 @@ export function startHost({ room, fresh, onState, onStatus, onError, onFatal }) 
     if (closed || typeof data !== 'string' || data.length > MAX_MESSAGE) return;
     const link = links.get(conn);
     if (!link) return;
+    // Mehr als 40 Nachrichten je Sekunde sind kein Mensch mehr
+    const second = Math.floor(Date.now() / 1000);
+    if (link.second !== second) { link.second = second; link.count = 0; }
+    if (++link.count > 40) return;
     let msg;
     try { msg = JSON.parse(data); } catch { return; }
     const now = Date.now();
     try {
       if (msg?.t === 'hello') {
+        if (msg.v !== VERSION) throw new RoomError('Spiel wurde aktualisiert. Bitte bei beiden die Seite neu laden.');
         const player = join(room, msg.profile, msg.token, now);
         // Alte Verbindung desselben Platzes ersetzen (z. B. nach Neuladen)
         for (const [other, info] of links) {

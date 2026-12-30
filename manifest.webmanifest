@@ -1,0 +1,11 @@
+{
+  "name": "Spieleabend",
+  "short_name": "Spieleabend",
+  "lang": "de",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#1b1440",
+  "theme_color": "#1b1440",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

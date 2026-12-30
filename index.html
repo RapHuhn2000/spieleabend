@@ -7,6 +7,7 @@
   <meta name="darkreader-lock">
   <meta name="theme-color" content="#1b1440">
   <title>Spieleabend</title>
+  <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎲</text></svg>">
   <script src="https://cdn.tailwindcss.com/3.4.16"></script>
   <link rel="stylesheet" href="./css/style.css">
@@ -30,6 +31,7 @@
       console.warn(error);
     }
     await import('./js/main.js');
+    navigator.serviceWorker?.register('./sw.js').catch(console.warn);
   </script>
 </head>
 <body>
@@ -56,6 +58,7 @@
 
     <button id="create" class="btn primary big w-full mt-6" type="button">Raum erstellen</button>
     <button id="screen" class="btn w-full mt-2" type="button">📺 Auf dem Fernseher eröffnen (ohne mitzuspielen)</button>
+    <button id="local" class="btn w-full mt-2" type="button">📱 Ein Handy für alle (ohne Internet)</button>
 
     <p class="divider">oder beitreten</p>
     <form id="join-form" class="flex gap-2">
@@ -72,6 +75,7 @@
         <p id="code" class="code"></p>
         <img id="qr" class="qr" alt="QR-Code zum Beitreten" hidden>
         <button id="copy" class="btn gold" type="button">Einladungslink teilen</button>
+        <button id="lock" class="btn" type="button" hidden aria-pressed="false">🔓 Raum ist offen</button>
       </section>
       <section class="panel !m-0">
         <div class="flex justify-between items-baseline">
@@ -119,6 +123,12 @@
       </div>
     </section>
     </div>
+  </div>
+
+  <div id="handover" class="handover" hidden>
+    <p class="muted">Gib das Gerät an</p>
+    <p id="handover-name" class="code"></p>
+    <button id="handover-ok" class="btn primary big" type="button">Ich bin es</button>
   </div>
 
   <dialog id="help" class="help" aria-labelledby="help-title">

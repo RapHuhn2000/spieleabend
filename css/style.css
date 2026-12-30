@@ -548,3 +548,8 @@ body.tv .qr { width: min(40vh, 340px); }
 body.tv .chat form, body.tv #reactions { display: none; }
 body.tv :focus-visible { outline-width: 5px; }
 @media (min-width: 900px) { body.tv .code { font-size: 4rem; } }
+
+/* Ein Gerät für alle */
+.handover { position: fixed; inset: 0; z-index: 2000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: #0f0a26; text-align: center; padding: 16px; }
+.handover[hidden] { display: none; }
+body.local .chat, body.local #code, body.local #copy, body.local .qr { display: none; }

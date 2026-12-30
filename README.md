@@ -61,3 +61,10 @@ optional `options`, `actors` (mehrere gleichzeitig), `timer`/`expire`/`clockKey`
 - Ohne Bots: Montagsmaler, Skribbl.io, Gartic Phone, Codenames.
 - Vereinfacht: Schocken (eine Hälfte), Skat (Reizen), Doppelkopf (keine Hochzeit, Ansagen, Sonderpunkte), Rommé (Auslage automatisch, eine Runde).
 - Mehrere Spielnamen sind Marken. Vor einer Veröffentlichung umbenennen oder das Risiko bewusst tragen.
+
+## Weitere Betriebsarten
+
+- **Fernseher:** Der Raum wird auf dem großen Bildschirm eröffnet, der selbst nicht mitspielt. Beitreten per QR-Code.
+- **Ein Handy für alle:** ohne Internet, das Gerät wird herumgereicht (nach dem ersten Aufruf, als App installierbar).
+
+Fremde Dienste: PeerJS (Vermittlung), Tailwind, Leaflet und qrcode-generator (CDN), Kartenkacheln von OpenStreetMap, Fotos aus der Wikipedia.

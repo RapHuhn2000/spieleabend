@@ -34,6 +34,7 @@ export default [
     ownClock: true,
     bots: false,
     step: knall.step,
+    online: true,
     clockKey: knall.clockKey,
     options: [{ key: 'goal', label: 'Siege zum Gewinnen', choices: [[1, '1'], [3, '3'], [5, '5']], default: 3 }],
   }),
@@ -79,6 +80,7 @@ export default [
   }),
   spiel(party.hitster, 'hitster', 'Hitster', '🎵', 'Songs von 1940 bis heute einordnen', 2, 10, ansicht.hitsterView, {
     options: [option('goal', 'Karten zum Sieg', [[5, '5'], [7, '7'], [10, '10']], 7)],
+    online: true,
     hostMove: (move) => ['retry', 'art', 'url'].includes(move?.type),
   }),
   spiel(party.werwolf, 'werwolf', 'Werwolf', '🐺', 'Wer lügt im Dorf?', 6, 10, ansicht.werwolfView, {
