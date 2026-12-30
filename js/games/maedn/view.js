@@ -64,7 +64,9 @@ function createPiece(color) {
   const foot = svg('path', { d: 'M -6 -5 C -6 3 -15 10 -15 16 C -15 23 15 23 15 16 C 15 10 6 3 6 -5 Z' });
   const head = svg('circle', { cx: 0, cy: -12, r: 9.5 });
   for (const part of [foot, head]) part.style.fill = color;
-  body.append(foot, head, svg('ellipse', { cx: -3.5, cy: -15, rx: 3, ry: 2.2, class: 'glanz' }), svg('path', { d: 'M -8 12 Q -6 6 -3 2', class: 'glanz strich' }));
+  const shape = svg('g', { transform: 'scale(0.78)' });
+  body.append(shape);
+  shape.append(foot, head, svg('ellipse', { cx: -3.5, cy: -15, rx: 3, ry: 2.2, class: 'glanz' }), svg('path', { d: 'M -8 12 Q -6 6 -3 2', class: 'glanz strich' }));
   group.append(svg('circle', { r: 24, class: 'halo' }), body);
   return group;
 }
