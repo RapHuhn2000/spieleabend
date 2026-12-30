@@ -14,9 +14,9 @@ function room(count = 2) {
 }
 
 test('Raumcodes werden normalisiert', () => {
-  for (const input of ['4829', 'spiel-4829', 'SPIEL 4829', ' Spiel4829 ']) assert.equal(normalizeCode(input), 'SPIEL-4829');
-  for (const input of ['', '48', 'ABCD', null, '48291']) assert.equal(normalizeCode(input), null);
-  assert.match(newCode(), /^SPIEL-\d{4}$/);
+  for (const input of ['k7qm', 'spiel-K7QM', 'SPIEL k7qm', ' SpielK7QM ']) assert.equal(normalizeCode(input), 'SPIEL-K7QM');
+  for (const input of ['', '48', 'AB CD', null, '48291', 'K7Q!']) assert.equal(normalizeCode(input), null);
+  for (let i = 0; i < 50; i++) assert.match(newCode(), /^SPIEL-[2-9A-HJKMNP-Z]{4}$/);
 });
 
 test('Beitritt: eigener Platz, Rückkehr, gleiche Namen, volle Räume', () => {
@@ -203,4 +203,28 @@ test('UNO: Ablegen, Strafkarten, Erwischen', () => {
   assert.equal(game.action(played, 'b', { type: 'catch' }, rnd).hands.a.length, 3);
   assert.equal(game.view(played, 'b').hands, undefined);
   assert.throws(() => game.action(s, 'a', { type: 'play', index: 1 }, rnd), RoomError);
+});
+
+test('Züge aus alten Runden und doppelte Nachrichten werden verworfen', () => {
+  const r = room(2);
+  handle(r, 'p1', { t: 'select', gameId: 'kniffel' }, 0, rnd);
+  handle(r, 'p1', { t: 'start' }, 0, rnd);
+  assert.throws(() => handle(r, 'p1', { t: 'start' }, 0, rnd), RoomError);
+  const move = { t: 'move', move: { type: 'roll' }, n: r.match.n, mid: 'a' };
+  handle(r, 'p1', move, 0, rnd);
+  const after = JSON.stringify(r.match.state);
+  handle(r, 'p1', move, 0, rnd);
+  handle(r, 'p1', { ...move, mid: 'b', n: r.match.n - 1 }, 0, rnd);
+  assert.equal(JSON.stringify(r.match.state), after);
+});
+
+test('Entfernte Personen kommen nicht zurück, alte Spielstände werden verworfen', () => {
+  const r = room(2);
+  const token = r.players[1].token;
+  handle(r, 'p1', { t: 'kick', id: 'p2' }, 0, rnd);
+  assert.throws(() => join(r, { name: 'Ben' }, token, 0), RoomError);
+  r.v = 1;
+  r.match = { gameId: 'kniffel' };
+  restore(r);
+  assert.equal(r.match, null);
 });

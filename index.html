@@ -62,10 +62,11 @@
 
     <p class="divider">oder beitreten</p>
     <form id="join-form" class="flex gap-2">
-      <input id="join-code" class="field uppercase flex-1 min-w-0" maxlength="12" autocomplete="off" placeholder="SPIEL-4829" aria-label="Raumcode">
+      <input id="join-code" class="field uppercase flex-1 min-w-0" maxlength="12" autocomplete="off" autocapitalize="characters" placeholder="SPIEL-K7QM" aria-label="Raumcode">
       <button class="btn mint" type="submit">Beitreten</button>
     </form>
     <p id="error" class="error" role="alert"></p>
+    <div id="resume"></div>
   </main>
 
   <div id="room" class="max-w-[1180px] mx-auto px-3 pb-6 grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_340px] items-start" hidden>

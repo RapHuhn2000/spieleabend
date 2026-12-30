@@ -30,10 +30,20 @@ function move(event) {
 }
 
 let on = false;
+let wanted = false;
 let lock = null;
 const awake = async () => {
-  try { if (on && document.visibilityState === 'visible') lock = await navigator.wakeLock?.request('screen'); } catch { /* nicht erlaubt */ }
+  try { if (wanted && document.visibilityState === 'visible') lock = await navigator.wakeLock?.request('screen'); } catch { /* nicht erlaubt */ }
 };
+globalThis.document?.addEventListener('visibilitychange', awake);
+
+/** Der Gastgeber rechnet für alle: sein Bildschirm darf nicht einschlafen. */
+export function keepAwake(active) {
+  if (active === wanted) return;
+  wanted = active;
+  if (active) awake();
+  else { lock?.release(); lock = null; }
+}
 
 export function screenMode(active) {
   if (active === on) return;
@@ -41,9 +51,6 @@ export function screenMode(active) {
   document.body.classList.toggle('tv', active);
   const method = active ? 'addEventListener' : 'removeEventListener';
   window[method]('keydown', move);
-  document[method]('visibilitychange', awake);
-  if (active) awake();
-  else { lock?.release(); lock = null; }
 }
 
 let qrLoading = null;

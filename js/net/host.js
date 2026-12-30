@@ -94,7 +94,10 @@ export function startHost({ room, fresh, onState, onStatus, onError, onFatal }) 
     const mine = peer;
     mine.on('open', () => { if (!closed && peer === mine) { tries = 0; fresh = false; onStatus('online'); publish(); } });
     mine.on('connection', (conn) => {
+      // Fremde ohne Anmeldung nicht sammeln
+      if ([...links.values()].filter((l) => !l.id).length >= 12) { conn.on('open', () => conn.close()); return; }
       links.set(conn, { id: null, last: '' });
+      setTimeout(() => { if (links.get(conn)?.id === null) { links.delete(conn); conn.close(); } }, 10000);
       conn.on('data', (data) => receive(conn, data));
       conn.on('close', () => links.delete(conn));
     });

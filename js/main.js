@@ -6,7 +6,7 @@ import { renderLobby } from './ui/lobby.js';
 import './ui/tilt.js';
 import './ui/fit.js';
 import { showHelp } from './ui/help.js';
-import { screenMode, qrImage } from './ui/screen.js';
+import { screenMode, keepAwake, qrImage } from './ui/screen.js';
 import { createChat } from './ui/chat.js';
 import { createRouter } from './core/router.js';
 import { createRoom, restore, cleanName, AVATARS, COLORS } from './core/room.js';
@@ -18,14 +18,17 @@ import { startLocal, localRoom } from './net/local.js';
 
 const SEAT = 'spa-seat';       // je Tab (sessionStorage): übersteht Neuladen
 const PROFILE = 'spa-profile'; // je Gerät (localStorage)
+const RESUME = 'spa-resume';   // je Gerät: Weg zurück, wenn der Tab zu war
+const RESUME_HOURS = 6;
 
 let session = null;
 let last = null;
 
 const send = (msg) => session?.send(msg);
 const chat = createChat(send);
+let moves = 0;
 const router = createRouter($('game-root'), {
-  send: (move) => send({ t: 'move', move }),
+  send: (move) => send({ t: 'move', move, n: last?.match?.n, mid: `${Date.now().toString(36)}-${++moves}` }),
   skip: () => send({ t: 'skip' }),
   isHost: () => !!session?.isHost,
   sound: play,
@@ -87,6 +90,8 @@ function goHome(message = '') {
   router.close();
   countdown(null);
   screenMode(false);
+  keepAwake(false);
+  renderResume();
   document.body.classList.remove('local');
   holder = null;
   $('handover').hidden = true;
@@ -106,6 +111,33 @@ function invite(code) {
   qrImage(inviteLink(code))
     .then((url) => { if (shown === code) { $('qr').src = url; $('qr').hidden = false; } })
     .catch(() => { shown = ''; });
+}
+
+/* ---------- Zurück in den Raum ---------- */
+function remember(kind, entry) {
+  const all = store.get('localStorage', RESUME) ?? {};
+  if (entry) all[kind] = { ...entry, at: Date.now() };
+  else delete all[kind];
+  store.set('localStorage', RESUME, all);
+}
+
+function renderResume() {
+  const all = store.get('localStorage', RESUME) ?? {};
+  const fresh = (entry) => entry && Date.now() - entry.at < RESUME_HOURS * 3600000;
+  const button = (text, go) => {
+    const node = el('button', 'btn gold w-full mt-2', text);
+    node.type = 'button';
+    node.onclick = go;
+    return node;
+  };
+  const list = [];
+  if (fresh(all.host) && all.host.room) {
+    list.push(button(`↩ Eigenen Raum ${all.host.room.code} fortsetzen`, () => { if (online()) host(restore(all.host.room), false); }));
+  }
+  if (fresh(all.guest)) {
+    list.push(button(`↩ Zurück in ${all.guest.code} als ${all.guest.name}`, () => { if (online() && takeProfile()) guest(all.guest.code, all.guest.token, true); }));
+  }
+  $('resume').replaceChildren(...list);
 }
 
 /* ---------- Sitzung ---------- */
@@ -140,6 +172,7 @@ function onState(snapshot) {
   $('code').textContent = snapshot.code;
   screenMode(!!snapshot.players.find((p) => p.id === snapshot.me)?.screen);
   const local = !!session?.local;
+  keepAwake(!!session?.isHost);
   document.body.classList.toggle('local', local);
   if (!local) invite(snapshot.code);
   $('lock').hidden = local || !session?.isHost;
@@ -204,6 +237,7 @@ function host(room, fresh) {
     fresh,
     onState(snapshot, current) {
       store.set('sessionStorage', SEAT, { host: true, room: current });
+      remember('host', { room: current });
       onState(snapshot);
     },
   });
@@ -219,6 +253,7 @@ function guest(code, token, rejoin) {
     profile,
     onState(snapshot) {
       store.set('sessionStorage', SEAT, { host: false, code, token });
+      remember('guest', { code, token, name: snapshot.players.find((p) => p.id === snapshot.me)?.name ?? profile.name });
       onState(snapshot);
     },
   });
@@ -270,7 +305,7 @@ $('join-form').onsubmit = (event) => {
   if (!online() || !takeProfile()) return;
   const code = normalizeCode($('join-code').value);
   if (!code) {
-    $('error').textContent = 'Der Raumcode sieht so aus: SPIEL-4829';
+    $('error').textContent = 'Der Raumcode sieht so aus: SPIEL-K7QM';
     return;
   }
   guest(code, newToken(), false);
@@ -278,6 +313,7 @@ $('join-form').onsubmit = (event) => {
 
 $('leave').onclick = () => {
   if (session?.isHost && !confirm(session.local ? 'Spielabend beenden?' : 'Raum schließen? Alle werden getrennt.')) return;
+  if (session && !session.local) remember(session.isHost ? 'host' : 'guest', null);
   session?.close(true);
   goHome();
 };
@@ -326,5 +362,6 @@ if (seat?.local && !invited) {
   if (seat.host) host(restore(seat.room), false);
   else guest(seat.code, seat.token, true);
 } else {
+  renderResume();
   show('home');
 }

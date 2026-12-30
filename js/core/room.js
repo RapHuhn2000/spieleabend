@@ -12,6 +12,8 @@ const freeColor = (players, wanted) => {
 export const REACTIONS = ['👍', '😂', '😮', '😭', '🔥', '🎉', '😡', '❤️'];
 export const MAX_PLAYERS = 10;
 export const OFFLINE_AFTER = 20000;
+// Bei Änderungen am Aufbau eines Spielstands erhöhen: alte Runden werden dann verworfen
+export const STATE_VERSION = 4;
 const CHAT_KEEP = 50;
 const CHAT_LENGTH = 200;
 export const BOT_DELAY = 1900;
@@ -67,6 +69,8 @@ function cleanProfile(profile, index, players = []) {
 export function createRoom(code, profile, token, now, screen = false) {
   return {
     code,
+    v: STATE_VERSION,
+    banned: [],
     nextId: 2,
     seq: 1,
     players: [{ id: 'p1', token, seen: now, online: true, ...cleanProfile(profile, 0), ...(screen ? { screen: true, name: 'Fernseher', avatar: '📺' } : {}) }],
@@ -104,6 +108,7 @@ export function join(room, profile, token, now) {
     known.online = true;
     return known;
   }
+  if (room.banned?.includes(token)) fail('Der Gastgeber hat dich aus diesem Raum entfernt.');
   if (room.locked) fail('Dieser Raum ist geschlossen. Bitte den Gastgeber, ihn zu öffnen.');
   if (room.match) fail('In diesem Raum läuft gerade eine Runde. Versuch es gleich nochmal.');
   if (seats(room) >= MAX_PLAYERS) fail(`Der Raum ist voll (${MAX_PLAYERS} Personen).`);
@@ -150,6 +155,7 @@ export function leave(room, id, reason = 'ist gegangen') {
 }
 
 function startMatch(room, rnd) {
+  if (room.match && !room.match.state.over) fail('Es läuft schon eine Runde.');
   const game = getGame(room.gameId);
   if (game.soon) fail(`${game.name} ist noch nicht fertig.`);
   const ready = room.players.filter((p) => p.online && !p.screen);
@@ -303,11 +309,21 @@ export function handle(room, id, msg, now, rnd) {
       return;
     case 'kick':
       hostOnly(id);
+      const gone = find(room, String(msg.id));
+      if (gone?.token && gone.id !== HOST_ID) room.banned = [...(room.banned ?? []), gone.token].slice(-20);
       leave(room, String(msg.id), 'wurde entfernt');
       return;
     case 'move': {
       const match = room.match;
       if (!match) fail('Gerade läuft kein Spiel.');
+      // Nachzügler aus der vorigen Runde und doppelt zugestellte Züge still verwerfen
+      if (msg.n !== undefined && msg.n !== match.n) return;
+      if (typeof msg.mid === 'string') {
+        const key = `${id}:${msg.mid.slice(0, 24)}`;
+        match.seen ??= [];
+        if (match.seen.includes(key)) return;
+        match.seen = [...match.seen.slice(-60), key];
+      }
       const game = getGame(match.gameId);
       let actor = id;
       // Der Gastgeber darf für jemanden weiterspielen, der die Verbindung verloren hat.
@@ -360,6 +376,9 @@ export function snapshot(room, id) {
 /** Gespeicherten Raum nach dem Neuladen bereinigen: Spiele können inzwischen anders heißen. */
 export function restore(room) {
   room.options ??= {};
+  room.banned ??= [];
+  // Runden aus einer älteren Fassung passen nicht mehr zu den Regeln
+  if (room.v !== STATE_VERSION) { room.match = null; room.v = STATE_VERSION; }
   if (!getGame(room.gameId)) room.gameId = DEFAULT_GAME;
   if (room.match && !getGame(room.match.gameId)) room.match = null;
   return room;
