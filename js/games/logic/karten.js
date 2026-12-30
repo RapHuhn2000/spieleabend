@@ -60,6 +60,46 @@ export const phase10 = (() => {
     const wild = list.filter((c) => c.wild);
     return Array.from({ length: group.hi - group.lo + 1 }, (_, k) => list.find((c) => c.n === group.lo + k) ?? { ...wild.pop(), as: group.lo + k });
   }
+  /** Selbst zusammengelegte Gruppen prüfen: bei Folgen gibt die Reihenfolge den Wert jedes Jokers vor. */
+  function check(hand, needs, picks) {
+    if (!Array.isArray(picks) || picks.length !== needs.length) return null;
+    const used = new Set();
+    const groups = [];
+    for (let g = 0; g < needs.length; g++) {
+      const [type, size] = needs[g];
+      const idx = picks[g];
+      if (!Array.isArray(idx) || idx.length !== size) return null;
+      for (const i of idx) {
+        if (!isInt(i, 0, hand.length - 1) || used.has(i) || hand[i].skip) return null;
+        used.add(i);
+      }
+      const real = idx.filter((i) => !hand[i].wild);
+      if (!real.length) return null;
+      const first = hand[real[0]];
+      if (type === 'set') {
+        if (real.some((i) => hand[i].n !== first.n)) return null;
+        groups.push({ type, n: first.n, idx: [...idx] });
+      } else if (type === 'color') {
+        if (real.some((i) => hand[i].c !== first.c)) return null;
+        groups.push({ type, c: first.c, idx: [...idx] });
+      } else {
+        const lo = first.n - idx.indexOf(real[0]);
+        const hi = lo + size - 1;
+        if (lo < 1 || hi > 12 || real.some((i) => hand[i].n !== lo + idx.indexOf(i))) return null;
+        groups.push({ type, lo, hi, idx: [...idx] });
+      }
+    }
+    return groups;
+  }
+  /** Vorschlag zum Auslegen, Folgen schon in Zahlenreihenfolge. */
+  function suggest(hand, needs) {
+    const groups = find(hand, needs);
+    return groups?.map((group) => {
+      if (group.type !== 'run') return group.idx;
+      const wild = group.idx.filter((i) => hand[i].wild);
+      return Array.from({ length: group.hi - group.lo + 1 }, (_, k) => group.idx.find((i) => hand[i].n === group.lo + k) ?? wild.pop());
+    }) ?? null;
+  }
   /** Seiten, an denen ein Joker an eine Folge passt. */
   const ends = (group, card) => (group.type !== 'run' || !card.wild ? [] : [group.lo > 1 && 'lo', group.hi < 12 && 'hi'].filter(Boolean));
 
@@ -136,7 +176,7 @@ export const phase10 = (() => {
   const skippable = (s, id) => s.order.filter((p) => p !== id && !s.skipped.includes(p) && !s.blocked.includes(p));
 
   return {
-    PHASES, find, accepts, ends, phaseText, need, skippable,
+    PHASES, find, check, suggest, accepts, ends, phaseText, need, skippable,
     create(ids, rnd, settings = {}) {
       const s = { ...base(ids), goal: settings.goal ?? 10, round: 1, dealer: ids.length - 1, phaseOf: Object.fromEntries(ids.map((id) => [id, 1])), score: Object.fromEntries(ids.map((id) => [id, 0])) };
       deal(s, rnd);
@@ -159,8 +199,9 @@ export const phase10 = (() => {
         s.drawn = true;
         s.msg = '';
       } else if (move?.type === 'lay' && s.drawn && !s.laid[id]) {
-        const groups = find(hand, need(s, id));
-        if (!groups) fail('Deine Phase ist noch nicht vollständig.');
+        // Mit eigener Anordnung zählt die, sonst (Bots) die gefundene
+        const groups = move.groups ? check(hand, need(s, id), move.groups) : find(hand, need(s, id));
+        if (!groups) fail(move.groups ? 'So ergibt das keine gültige Phase.' : 'Deine Phase ist noch nicht vollständig.');
         const used = new Set(groups.flatMap((g) => g.idx));
         for (const { idx, ...group } of groups) s.groups.push({ ...group, owner: id, cards: arrange(group, idx.map((i) => hand[i])) });
         s.hands[id] = hand.filter((_, i) => !used.has(i));

@@ -340,3 +340,13 @@ test('Mensch ärgere dich nicht: alle starten im Haus, raus nur mit 6, drei Vers
   s = g.action(s, 'p1', { type: 'piece', index: s.legal[0] }, rnd);
   assert.ok(s.pieces.p1.includes(0));
 });
+
+test('Phase 10: eigene Anordnung bestimmt, wofür der Joker steht', () => {
+  const needs = [['run', 4]];
+  const hand = [{ wild: true }, { n: 5, c: 0 }, { n: 6, c: 1 }, { n: 7, c: 2 }, { n: 2, c: 0 }];
+  assert.equal(phase10.check(hand, needs, [[0, 1, 2, 3]])[0].lo, 4);
+  assert.equal(phase10.check(hand, needs, [[1, 2, 3, 0]])[0].lo, 5);
+  assert.equal(phase10.check(hand, needs, [[1, 0, 2, 3]]), null);
+  assert.equal(phase10.check(hand, needs, [[0, 1, 2, 2]]), null);
+  assert.equal(phase10.suggest(hand, needs)[0].length, 4);
+});

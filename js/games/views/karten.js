@@ -1,6 +1,7 @@
 // Ansichten: Phase 10, Rommé, Poker.
 import { el, playingCard, standard } from './kit.js';
 import { motion } from '../../ui/motion.js';
+import { calm } from '../../ui/settings.js';
 import { chipStack } from '../../ui/figures.js';
 import { phase10 as p10, romme as rm, poker as pk } from '../logic/karten.js';
 
@@ -158,7 +159,7 @@ function draggable(node, hand, { start: begin, end, sort, targets }) {
 }
 
 /** Ablage-Spiele: ziehen, auslegen, Karte antippen und dann abwerfen oder anlegen. */
-function meldView({ face, extra, accepts, ends, canLay, aside, victims }) {
+function meldView({ face, extra, accepts, ends, canLay, aside, victims, staging }) {
   return standard((parts) => {
     let chosen = null;
     // Stelle der Aussetzen-Karte, für die noch eine Person gewählt werden muss
@@ -173,6 +174,85 @@ function meldView({ face, extra, accepts, ends, canLay, aside, victims }) {
     const moving = motion(parts.stage);
     const redraw = () => { moving.capture(); draw(); moving.play(); };
     let known = null;
+    // Vor dem Auslegen: Karten zur Probe zusammengelegt, noch nicht gespielt
+    let staged = null;
+    let pick = null;
+    let before = null;
+    let fromPile = false;
+    const tapStaged = (spot) => {
+      if (!pick) pick = spot;
+      else {
+        // Zwei angetippte Karten tauschen den Platz (auch mit der Hand)
+        const read = (p) => (p.hand !== undefined ? p.hand : staged[p.g][p.k]);
+        const [a, b] = [read(pick), read(spot)];
+        if (pick.hand === undefined) staged[pick.g][pick.k] = b;
+        if (spot.hand === undefined) staged[spot.g][spot.k] = a;
+        pick = null;
+      }
+      redraw();
+    };
+    const release = (act) => { dragging = false; act(); paint.flush?.(); };
+    const stagingBoard = (board) => {
+      const { state, me, send } = ctx;
+      const needs = staging.need(state, me);
+      const valid = staging.check(state.hand, needs, staged);
+      const box = el('div', 'staging');
+      box.append(el('p', 'goal', 'Ordne deine Phase: ziehen verschiebt, zwei Karten antippen tauscht sie.'));
+      staged.forEach((idx, g) => {
+        const [type] = needs[g];
+        const info = valid?.[g] ?? staging.check(state.hand, [needs[g]], [idx])?.[0];
+        const title = `${staging.title(needs[g])}${!info ? ' – passt so nicht' : type === 'run' ? ` · ${info.lo} bis ${info.hi}` : ''}`;
+        const line = row('stagedline');
+        idx.forEach((i, k) => {
+          const node = face(state.hand[i], { selected: pick?.g === g && pick.k === k, onClick: () => tapStaged({ g, k }) });
+          if (type === 'run' && info && state.hand[i].wild) node.append(el('span', 'as', `= ${info.lo + k}`));
+          draggable(node, line, {
+            start: () => { dragging = true; },
+            end: release,
+            sort: (to) => { idx.splice(to, 0, ...idx.splice(k, 1)); pick = null; redraw(); },
+            targets: () => [],
+          });
+          line.append(node);
+        });
+        box.append(row(`staged ${info ? '' : 'bad'}`, el('span', 'who', title), line));
+      });
+      const ok = act(el('button', 'btn primary big', '✓ So auslegen'), () => send({ type: 'lay', groups: staged }));
+      ok.disabled = !valid;
+      box.append(row('cards', ok, act(el('button', 'btn', 'Abbrechen'), () => { staged = null; pick = null; redraw(); })));
+      board.append(box);
+    };
+    // Gut sichtbar: eine große Karte fliegt, wenn jemand anderes zieht oder abwirft
+    const fly = () => {
+      const { state, me, name } = ctx;
+      const last = before;
+      before = { turn: state.order[state.turn], drawn: state.drawn, round: state.round, top: JSON.stringify(state.top ?? null) };
+      if (!last || calm() || state.over || last.round !== state.round) return;
+      const drew = !last.drawn && state.drawn && last.turn === before.turn;
+      const threw = last.drawn && !state.drawn && last.turn !== before.turn;
+      if (drew) fromPile = last.top !== before.top;
+      const who = drew ? before.turn : threw ? last.turn : null;
+      if (!who || who === me) return;
+      const [stack, pile] = parts.stage.querySelector('.piles')?.children ?? [];
+      const spot = drew && !fromPile ? stack : pile;
+      if (!spot) return;
+      const box = spot.getBoundingClientRect();
+      const card = face(threw || fromPile ? (threw ? state.top : JSON.parse(last.top)) : null);
+      const ghost = el('div', 'flycard');
+      ghost.append(card, el('b', '', `${name(who)} ${drew ? (fromPile ? 'nimmt von der Ablage' : 'zieht eine Karte') : 'wirft ab'}`));
+      Object.assign(ghost.style, { left: `${box.left + box.width / 2}px`, top: `${box.top + box.height / 2}px` });
+      document.body.append(ghost);
+      const away = `translate(-50%, -50%) translate(0, ${-Math.min(box.top, 220)}px)`;
+      const here = 'translate(-50%, -50%)';
+      const frames = [
+        { transform: `${drew ? here : away} scale(1)`, opacity: drew ? 1 : 0 },
+        { transform: `translate(-50%, -50%) translate(0, ${drew ? -40 : -60}px) scale(1.9)`, opacity: 1, offset: 0.35 },
+        { transform: `translate(-50%, -50%) translate(0, ${drew ? -40 : -60}px) scale(1.9)`, opacity: 1, offset: 0.65 },
+        { transform: `${drew ? away : here} scale(1)`, opacity: drew ? 0 : 1 },
+      ];
+      if (threw) spot.style.visibility = 'hidden';
+      const done = () => { ghost.remove(); spot.style.visibility = ''; };
+      ghost.animate(frames, { duration: 1300, easing: 'ease-in-out' }).finished.then(done, done);
+    };
     const draw = () => {
       const { state, mine, name, send } = ctx;
       const { stage, keep } = parts;
@@ -185,6 +265,8 @@ function meldView({ face, extra, accepts, ends, canLay, aside, victims }) {
         board = el('div', 'playarea');
         stage.append(row('withaside', aside(ctx), board));
       }
+      const needsStage = staging && mine && state.drawn && !state.laid[ctx.me];
+      if (!needsStage) staged = null;
       const discard = (i) => {
         if (victims?.(ctx, state.hand[i]).length > 1) { skipping = i; redraw(); } else send({ type: 'discard', i });
       };
@@ -210,11 +292,15 @@ function meldView({ face, extra, accepts, ends, canLay, aside, victims }) {
         if (!melds) board.append((melds = row('melds')));
         melds.append(line);
       });
+      if (staged) stagingBoard(board);
       const hand = row('hand sortable');
-      order.sort(state.hand).forEach((i, place) => {
+      const full = order.sort(state.hand);
+      const used = new Set(staged?.flat() ?? []);
+      const shown = full.filter((i) => !used.has(i));
+      shown.forEach((i, place) => {
         const node = face(state.hand[i], {
-          selected: chosen === i,
-          onClick: mine && state.drawn ? () => { chosen = chosen === i ? null : i; redraw(); } : undefined,
+          selected: staged ? pick?.hand === i : chosen === i,
+          onClick: staged ? () => tapStaged({ hand: i }) : mine && state.drawn ? () => { chosen = chosen === i ? null : i; redraw(); } : undefined,
         });
         // Eine gerade gezogene Karte fliegt vom Stapel in die Hand
         if (known && state.hand.length === known.length + 1 && i === state.hand.length - 1) node.dataset.from = '.stack';
@@ -227,11 +313,11 @@ function meldView({ face, extra, accepts, ends, canLay, aside, victims }) {
             paint.flush?.();
           },
           sort: (to) => {
-            order.move(place, to);
+            order.move(full.indexOf(i), full.indexOf(shown[to]));
             // Die Auswahl gilt der Karte, nicht dem Platz, und bleibt deshalb stehen
             redraw();
           },
-          targets: () => (mine && state.drawn ? targets.flatMap((t) => {
+          targets: () => (mine && state.drawn && !staged ? targets.flatMap((t) => {
             const action = t.add(state.hand[i]);
             if (!action) return [];
             const two = action.type === 'add' && ends(state.groups[action.group], state.hand[i]).length > 1;
@@ -246,6 +332,15 @@ function meldView({ face, extra, accepts, ends, canLay, aside, victims }) {
       targets.push({ node: pile, add: () => ({ type: 'discard' }) });
       if (state.hand.length > 1) keep.append(el('p', 'caption', mine && state.drawn ? 'Karte auf die Ablage oder an eine Gruppe ziehen' : '↔ Karten ziehen zum Sortieren'));
       const hint = !mine ? '' : !state.drawn ? 'Zieh vom Stapel oder von der Ablage.' : chosen === null ? 'Karte antippen: abwerfen oder anlegen.' : 'Gruppe antippen zum Anlegen oder abwerfen.';
+      if (staged) return;
+      if (needsStage && staging.suggest(state.hand, staging.need(state, ctx.me))) {
+        keep.append(act(el('button', 'btn primary big', '✨ Phase auslegen'), () => {
+          staged = staging.suggest(state.hand, staging.need(state, ctx.me));
+          chosen = null;
+          pick = null;
+          redraw();
+        }));
+      }
       if (hint) keep.append(el('p', 'goal', hint));
       if (mine && state.drawn && chosen !== null) keep.append(act(el('button', 'btn primary', 'Abwerfen'), () => discard(chosen)));
       if (mine && skipping !== null) {
@@ -254,12 +349,15 @@ function meldView({ face, extra, accepts, ends, canLay, aside, victims }) {
       }
     };
     paint = (data) => {
+      // Die Probeauslage bleibt, solange sich die eigene Hand nicht ändert
+      if (JSON.stringify(data.state.hand) !== JSON.stringify(known)) { staged = null; pick = null; }
       ctx = data;
       chosen = null;
       skipping = null;
       draw();
       known = data.state.hand;
-      extra(data);
+      extra?.(data);
+      fly();
     };
     // Auflösung am Rundenende mit den Karten dieses Spiels
     paint.face = (card) => face(card);
@@ -275,8 +373,9 @@ export const phaseView = meldView({
   canLay: ({ state, me }) => !!state.laid[me],
   aside: phaseCard,
   victims: ({ state, me }, card) => (card?.skip ? p10.skippable(state, me) : []),
-  extra: ({ state, me, mine, button }) => {
-    if (mine && state.drawn && !state.laid[me] && p10.find(state.hand, p10.need(state, me))) button('✨ Phase auslegen', { type: 'lay' }, 'primary big');
+  staging: {
+    need: p10.need, check: p10.check, suggest: p10.suggest,
+    title: ([type, size]) => (type === 'color' ? `${size} Karten einer Farbe` : type === 'run' ? `Folge aus ${size}` : `${size} gleiche`),
   },
 });
 
