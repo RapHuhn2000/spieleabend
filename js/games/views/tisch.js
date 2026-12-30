@@ -128,7 +128,7 @@ export const maumauView = standard((parts) => {
     stage.append(row('cards', playingCard(null, { back: true }), playingCard(state.top)));
     if (state.wish !== null) stage.append(el('p', 'caption', `Gewünscht: ${SUITS[state.wish]}`));
     const hand = row('hand', ...state.hand.map((card, i) => playingCard(card, {
-      disabled: !mine || !mm.fits({ pile: [state.top], wish: state.wish }, card) || (state.drawn && i !== state.hand.length - 1),
+      disabled: !mine || !mm.fits({ ...state, pile: [state.top] }, card) || (state.drawn && i !== state.hand.length - 1),
       onClick: () => {
         if (card.r !== 'J') { send({ type: 'play', i, mau }); return; }
         ask = i;
@@ -138,7 +138,7 @@ export const maumauView = standard((parts) => {
     stage.append(hand);
     if (!mine) return;
     if (state.drawn) button('Passen', { type: 'pass' });
-    else button('Karte ziehen', { type: 'draw' }, 'primary');
+    else button(state.pending ? `${state.pending} Karten ziehen` : 'Karte ziehen', { type: 'draw' }, 'primary');
     if (state.hand.length === 2) {
       const node = button('„Mau!“ sagen', () => { mau = !mau; node.classList.toggle('primary', mau); });
     }

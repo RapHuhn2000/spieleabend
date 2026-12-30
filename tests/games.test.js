@@ -378,3 +378,35 @@ test('UNO: Verlängern mit +2 und +4', () => {
   assert.equal(n.hands.a.length, 8);
   assert.equal(n.pending, 0);
 });
+
+test('Hausregeln: Mau-Mau, Dame, Mühle, Leiterspiel', () => {
+  const mm = getGame('maumau');
+  const s = mm.create(['a', 'b'], Math.random, { stack: 1, jacks: 1, eight: 0 });
+  s.pile = [{ s: 0, r: '9' }];
+  s.hands.a = [{ s: 0, r: '7' }, { s: 0, r: '8' }, { s: 0, r: 'K' }];
+  s.hands.b = [{ s: 1, r: '7' }, { s: 0, r: 'A' }, { s: 0, r: 'Q' }];
+  let n = mm.action(s, 'a', { type: 'play', i: 0 }, Math.random);
+  assert.throws(() => mm.action(n, 'b', { type: 'play', i: 1 }, Math.random), 'bei offenem Stapel nur eine 7');
+  n = mm.action(n, 'b', { type: 'play', i: 0 }, Math.random);
+  n = mm.action(n, 'a', { type: 'draw' }, Math.random);
+  assert.equal(n.hands.a.length, 6);
+  assert.equal(n.pending, 0);
+
+  const dame = getGame('dame');
+  const d = dame.create(['a', 'b'], Math.random, { force: 0, backward: 1 });
+  d.board = Array(64).fill(null);
+  d.board[28] = { id: 'a', king: false };
+  d.board[37] = { id: 'b', king: false };
+  d.board[1] = { id: 'b', king: false };
+  assert.equal(dame.action(d, 'a', { from: 28, to: 46 }, Math.random).board[37], null, 'rückwärts schlagen');
+  assert.ok(dame.action(d, 'a', { from: 28, to: 19 }, Math.random).board[19], 'ohne Zwang darf man auch ziehen');
+  assert.throws(() => dame.action(d, 'a', { from: 28, to: 35 }, Math.random), 'rückwärts nur schlagen');
+
+  const leiter = getGame('leiterspiel');
+  const l = leiter.create(['a', 'b'], Math.random, { over: 1, six: 1 });
+  assert.equal(leiter.turnOf(leiter.action(l, 'a', { type: 'roll' }, () => 0.99)), 'a');
+  l.pos.a = 99;
+  assert.equal(leiter.action(l, 'a', { type: 'roll' }, () => 0.99).pos.a, 100);
+
+  assert.equal(getGame('muehle').create(['a', 'b'], Math.random, { fly: 0 }).fly, false);
+});

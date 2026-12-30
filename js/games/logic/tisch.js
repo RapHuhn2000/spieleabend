@@ -264,7 +264,12 @@ export const schocken = (() => {
 export const maumau = (() => {
   const count = (s) => { for (const id of s.order) s.tally[id] = `${s.hands[id].length} Karten`; };
   const top = (s) => s.pile[s.pile.length - 1];
-  const fits = (s, c) => (c.r === 'J' ? top(s).r !== 'J' : c.s === (s.wish ?? top(s).s) || (c.r === top(s).r && c.r !== 'J'));
+  const fits = (s, c) => {
+    // Bei offenem Stapel geht nur eine weitere 7
+    if (s.pending) return c.r === '7';
+    if (c.r === 'J') return s.jacks || top(s).r !== 'J';
+    return c.s === (s.wish ?? top(s).s) || (c.r === top(s).r && c.r !== 'J');
+  };
 
   function take(s, id, n, rnd) {
     let got = 0;
@@ -282,7 +287,8 @@ export const maumau = (() => {
     create(ids, rnd, settings = {}) {
       const stack = shuffle([...deck(SKAT), ...(ids.length > 4 ? deck(SKAT) : [])], rnd);
       const hands = Object.fromEntries(ids.map((id) => [id, stack.splice(0, settings.hand ?? 5)]));
-      const s = { ...base(ids), hands, stack, pile: [stack.pop()], wish: null, drawn: false, ply: 0 };
+      const s = { ...base(ids), hands, stack, pile: [stack.pop()], wish: null, drawn: false, ply: 0,
+        stacking: !!settings.stack, eight: settings.eight !== 0, jacks: !!settings.jacks, pending: 0 };
       count(s);
       return s;
     },
@@ -312,9 +318,16 @@ export const maumau = (() => {
         }
         let steps = 1;
         const nextId = s.order[(s.turn + 1) % s.order.length];
-        if (card.r === '7') { take(s, nextId, 2, rnd); s.msg = `{${nextId}} zieht 2.`; }
-        if (card.r === '8') { steps = 2; s.msg = `{${nextId}} setzt aus.`; }
+        if (card.r === '7' && s.stacking) { s.pending += 2; s.msg = `{${nextId}}: ${s.pending} ziehen oder eine 7 legen.`; }
+        else if (card.r === '7') { take(s, nextId, 2, rnd); s.msg = `{${nextId}} zieht 2.`; }
+        if (card.r === '8' && s.eight !== false) { steps = 2; s.msg = `{${nextId}} setzt aus.`; }
         s.turn = (s.turn + steps) % s.order.length;
+        s.turns = (s.turns ?? 0) + 1;
+      } else if (move?.type === 'draw' && s.pending) {
+        take(s, id, s.pending, rnd);
+        s.msg = `{${id}} zieht ${s.pending}.`;
+        s.pending = 0;
+        s.turn = (s.turn + 1) % s.order.length;
         s.turns = (s.turns ?? 0) + 1;
       } else if (move?.type === 'draw' && !s.drawn) {
         // Nach dem Ziehen darf nur die gezogene Karte noch gelegt werden

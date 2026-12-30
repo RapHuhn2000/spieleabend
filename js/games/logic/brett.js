@@ -140,8 +140,8 @@ export const leiterspiel = (() => {
   const count = (s) => { for (const id of s.order) s.tally[id] = `Feld ${s.pos[id]}`; };
   return {
     JUMPS,
-    create(ids) {
-      const s = { ...base(ids), pos: Object.fromEntries(ids.map((id) => [id, 0])), die: null };
+    create(ids, _rnd, settings = {}) {
+      const s = { ...base(ids), pos: Object.fromEntries(ids.map((id) => [id, 0])), die: null, over100: !!settings.over, six: !!settings.six };
       count(s);
       return s;
     },
@@ -151,6 +151,7 @@ export const leiterspiel = (() => {
       const die = 1 + Math.floor(rnd() * 6);
       s.die = die;
       let to = s.pos[id] + die;
+      if (to > GOAL && s.over100) to = GOAL;
       if (to > GOAL) {
         s.msg = `{${id}} würfelt ${die} – zu hoch, stehen bleiben.`;
         to = s.pos[id];
@@ -164,6 +165,7 @@ export const leiterspiel = (() => {
       s.pos[id] = to;
       count(s);
       if (to === GOAL) end(s, [id]);
+      else if (s.six && die === 6) s.msg += ' Nochmal!';
       else next(s);
       return s;
     },
@@ -204,14 +206,14 @@ export const muehle = (() => {
     }
     const empty = s.board.map((v, i) => (v ? -1 : i)).filter((i) => i >= 0);
     if (s.hand[id] > 0) return empty.map((to) => ({ to }));
-    const fly = stones(s, id) === 3;
+    const fly = s.fly !== false && stones(s, id) === 3;
     return s.board.flatMap((v, from) => (v === id ? empty.filter((to) => fly || near[from].has(to)).map((to) => ({ from, to })) : []));
   }
 
   return {
     POINTS, MILLS, moves,
-    create(ids) {
-      const s = { ...base(ids), board: Array(24).fill(null), hand: Object.fromEntries(ids.map((id) => [id, 9])), phase: 'move', quiet: 0, ply: 0 };
+    create(ids, _rnd, settings = {}) {
+      const s = { ...base(ids), fly: settings.fly !== 0, board: Array(24).fill(null), hand: Object.fromEntries(ids.map((id) => [id, 9])), phase: 'move', quiet: 0, ply: 0 };
       count(s);
       return s;
     },
@@ -277,7 +279,9 @@ export const dame = (() => {
     const steps = [];
     const jumps = [];
     for (const [dx, dy] of DIRS) {
-      if (!piece.king && dy !== forward) continue;
+      // Rückwärts darf ein Stein höchstens schlagen, und nur mit der Hausregel
+      const back = !piece.king && dy !== forward;
+      if (back && !s.backward) continue;
       let captured = null;
       for (let k = 1; k < 8; k++) {
         const tx = x + dx * k;
@@ -293,7 +297,7 @@ export const dame = (() => {
           jumps.push({ from, to, take: captured });
           if (!piece.king) break;
         } else {
-          if (piece.king || k === 1) steps.push({ from, to });
+          if (piece.king || (k === 1 && !back)) steps.push({ from, to });
           if (!piece.king) break;
         }
       }
@@ -306,25 +310,27 @@ export const dame = (() => {
     if (s.chain !== null) return pieceMoves(s, s.chain).jumps;
     const all = s.board.flatMap((p, i) => (p?.id === id ? [pieceMoves(s, i)] : []));
     const jumps = all.flatMap((m) => m.jumps);
-    return jumps.length ? jumps : all.flatMap((m) => m.steps);
+    const steps = all.flatMap((m) => m.steps);
+    if (s.force === false) return [...jumps, ...steps];
+    return jumps.length ? jumps : steps;
   }
   return {
     moves,
-    create(ids) {
+    create(ids, _rnd, settings = {}) {
       const board = Array(64).fill(null);
       for (let y = 0; y < 8; y++) {
         for (let x = 0; x < 8; x++) {
           if ((x + y) % 2 === 1 && (y < 3 || y > 4)) board[y * 8 + x] = { id: ids[y > 4 ? 0 : 1], king: false };
         }
       }
-      const s = { ...base(ids), board, chain: null, last: null, quiet: 0, ply: 0 };
+      const s = { ...base(ids), board, chain: null, last: null, quiet: 0, ply: 0, force: settings.force !== 0, backward: !!settings.backward };
       count(s);
       return s;
     },
     action(state, id, move) {
       must(state, id);
       const found = moves(state).find((m) => m.from === move?.from && m.to === move?.to);
-      if (!found) fail('Dieser Zug geht nicht (Schlagen ist Pflicht).');
+      if (!found) fail(state.force === false ? 'Dieser Zug geht nicht.' : 'Dieser Zug geht nicht (Schlagen ist Pflicht).');
       const s = copy(state);
       const piece = s.board[found.from];
       s.board[found.from] = null;
