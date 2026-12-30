@@ -39,12 +39,15 @@ export function create(ids, rnd, options = {}) {
   const size = options.hand ?? 7;
   return {
     order: [...ids], turn: 0, ...deal(ids, rnd, size), last: null, seq: 0, over: false, winner: null,
-    size, target: options.target ?? 0, stacking: options.rules === 'party', round: 1, points: Object.fromEntries(ids.map((id) => [id, 0])),
+    size, target: options.target ?? 0, stacking: !!options.stack, round: 1, points: Object.fromEntries(ids.map((id) => [id, 0])),
   };
 }
 
-/** Passt die Karte gerade? Bei offenem +2-Stapel geht nur ein weiteres +2. */
-export const allowed = (state, card, hand) => (state.pending ? card.v === '+2' : playable(card, hand, state.top, state.color));
+/** Womit man einen offenen Stapel verlängern darf: +2 mit +2 oder +4, +4 nur mit +4. */
+export const canExtend = (state, card) => card.v === '+4' || (card.v === '+2' && state.top.v === '+2');
+
+/** Passt die Karte gerade? Bei offenem Stapel geht nur Verlängern. */
+export const allowed = (state, card, hand) => (state.pending ? canExtend(state, card) : playable(card, hand, state.top, state.color));
 
 export const turnOf = (state) => (state.over ? null : state.order[state.turn]);
 const step = (s, count = 1) => {
@@ -120,9 +123,11 @@ export function action(state, id, move, rnd) {
   // Nach dem Ziehen darf nur die gezogene Karte gelegt werden
   if (s.drawn && index !== hand.length - 1) throw new RoomError('Jetzt nur die gezogene Karte.');
   const card = hand[index];
-  if (s.pending && card.v !== '+2') throw new RoomError('Leg ein +2 drauf oder zieh den Stapel.');
-  if (!fits(card, s.top, s.color)) throw new RoomError('Die Karte passt nicht.');
-  if (!playable(card, hand, s.top, s.color)) throw new RoomError('+4 geht nur, wenn du die Farbe nicht hast.');
+  if (s.pending) {
+    // Beim Verlängern zählt weder die Farbe noch die Sperre für +4
+    if (!canExtend(s, card)) throw new RoomError('Verlängere den Stapel oder zieh ihn.');
+  } else if (!fits(card, s.top, s.color)) throw new RoomError('Die Karte passt nicht.');
+  else if (!playable(card, hand, s.top, s.color)) throw new RoomError('+4 geht nur, wenn du die Farbe nicht hast.');
   if (card.c === null && ![0, 1, 2, 3].includes(move.color)) throw new RoomError('Wähle eine Farbe.');
 
   hand.splice(index, 1);
@@ -149,8 +154,8 @@ export function action(state, id, move, rnd) {
     step(s, s.order.length === 2 ? 2 : 1);
   } else if (card.v === 'skip') {
     step(s, 2);
-  } else if (card.v === '+2' && s.stacking) {
-    s.pending += 2;
+  } else if ((card.v === '+2' || card.v === '+4') && s.stacking) {
+    s.pending += card.v === '+2' ? 2 : 4;
     step(s);
   } else if (card.v === '+2' || card.v === '+4') {
     step(s);

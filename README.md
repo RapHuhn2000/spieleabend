@@ -76,7 +76,7 @@ Voreingestellt ist jeweils „Original“. Die Regeln stehen im Spiel unter „A
 | Skat | Reizfolge Geben – Hören – Sagen | reihum bieten |
 | Schocken | [Wikibooks](https://de.wikibooks.org/wiki/W%C3%BCrfelspiele/_Schocken), verbreitete Variante (zwei Hälften und Finale) | eine Hälfte |
 | Kniffel | 50 Punkte je weiterem Kniffel ([Wikipedia](https://de.wikipedia.org/wiki/Kniffel)) | ohne Bonus |
-| UNO | ohne Stapeln; Wertung bis 200 oder 500 wählbar | +2 stapeln |
+| UNO | ohne Verlängern; Wertung bis 200 oder 500 wählbar | Verlängern mit +2 und +4 |
 
 ## Weitere Betriebsarten
 

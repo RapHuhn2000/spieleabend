@@ -291,7 +291,7 @@ const card = (s, r) => ({ s, r });
 test('UNO: Wertung nach Kartenwerten, +2 stapeln nur im Party-Modus', () => {
   assert.equal(cardPoints({ c: 'r', v: '7' }), 7);
   const g = getGame('uno');
-  const s = g.create(['p1', 'p2'], rnd, { rules: 'party', target: 200 });
+  const s = g.create(['p1', 'p2'], rnd, { stack: 1, target: 200 });
   s.turn = 0;
   s.hands.p1 = [{ c: s.color, v: '+2' }, { c: 'r', v: '1' }];
   s.hands.p2 = [{ c: 'b', v: '+2' }, { c: 'r', v: '2' }];
@@ -362,4 +362,19 @@ test('Phase 10: Aussetzen wirkt auch mehrmals hintereinander', () => {
     assert.equal(s.turn, 0, 'b setzt aus, a ist wieder dran');
     assert.equal(s.turns, i + 1);
   }
+});
+
+test('UNO: Verlängern mit +2 und +4', () => {
+  const g = getGame('uno');
+  const s = g.create(['a', 'b'], Math.random, { stack: 1 });
+  Object.assign(s, { turn: 0, top: { c: 0, v: '5' }, color: 0 });
+  s.hands.a = [{ c: 0, v: '+2' }, { c: 1, v: '+2' }, { c: 0, v: '1' }];
+  s.hands.b = [{ c: null, v: '+4' }, { c: 0, v: '2' }, { c: 0, v: '3' }];
+  let n = g.action(s, 'a', { type: 'play', index: 0 }, Math.random);
+  n = g.action(n, 'b', { type: 'play', index: 0, color: 0 }, Math.random);
+  assert.equal(n.pending, 6);
+  assert.throws(() => g.action(n, 'a', { type: 'play', index: 0 }, Math.random), 'auf +4 kein +2');
+  n = g.action(n, 'a', { type: 'draw' }, Math.random);
+  assert.equal(n.hands.a.length, 8);
+  assert.equal(n.pending, 0);
 });

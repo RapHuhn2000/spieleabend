@@ -15,7 +15,7 @@ export default {
     vorbereitung: "Jede Person bekommt Karten (7, einstellbar), eine Karte eröffnet die Ablage.",
     ablauf: "Reihum, die Richtung kann wechseln.",
     zuege: "Lege eine Karte, die in Farbe, Zahl oder Symbol passt – sonst ziehst du eine und darfst nur diese gleich legen.",
-    sonder: "+2 und +4: die nächste Person zieht und setzt aus. +4 nur, wenn du keine Karte der aktuellen Farbe hast. Zu zweit wirkt der Richtungswechsel wie Aussetzen. Bei der vorletzten Karte „UNO!“ rufen, sonst bei Erwischen 2 ziehen. Party-Modus: Auf +2 darf +2 folgen, wer nicht kann, zieht den ganzen Stapel.",
+    sonder: "+2 und +4: die nächste Person zieht und setzt aus. +4 nur, wenn du keine Karte der aktuellen Farbe hast. Zu zweit wirkt der Richtungswechsel wie Aussetzen. Bei der vorletzten Karte „UNO!“ rufen, sonst bei Erwischen 2 ziehen. Einstellung „Verlängern“: Auf +2 darf +2 oder +4 folgen, auf +4 nur +4. Wer nicht verlängert, zieht den ganzen Stapel und setzt aus.",
     wertung: "Bei Wertung bis 200 oder 500 bekommt der Rundensieger die Restkarten der anderen: Zahlen ihren Wert, Aktionskarten 20, schwarze Karten 50.",
     ende: "Wenn jemand keine Karte mehr hat (eine Runde) oder die Zielpunktzahl erreicht ist.",
     sieger: "Wer zuerst keine Karte mehr hat beziehungsweise zuerst die Zielpunktzahl erreicht.",
