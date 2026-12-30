@@ -3,6 +3,7 @@ import { $, el, store } from './ui/dom.js';
 import { play, toggleMute, isMuted } from './ui/sound.js';
 import { toast, confetti } from './ui/effects.js';
 import { renderLobby } from './ui/lobby.js';
+import './ui/tilt.js';
 import { showHelp } from './ui/help.js';
 import { screenMode, qrImage } from './ui/screen.js';
 import { createChat } from './ui/chat.js';
