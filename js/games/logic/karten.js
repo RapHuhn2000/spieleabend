@@ -170,8 +170,42 @@ export const phase10 = (() => {
 
   const need = (s, id) => PHASES[s.phaseOf[id] - 1];
 
+  /** Reihenfolge der Hand für die Phase: was schon passt nach vorn, gruppenweise; danach der Rest. */
+  function byPhase(hand, needs) {
+    const rank = (c) => (c.wild ? 13 : c.skip ? 14 : c.n);
+    const all = [...hand.keys()].sort((a, b) => rank(hand[a]) - rank(hand[b]) || hand[a].c - hand[b].c);
+    const plain = all.filter((i) => !hand[i].wild && !hand[i].skip);
+    // Alle Möglichkeiten für eine Gruppe aus den noch freien Karten; null ist eine Lücke
+    const options = ([type, size], free) => {
+      if (type === 'run') {
+        return Array.from({ length: 13 - size }, (_, lo) => Array.from({ length: size }, (_, k) => free.find((i) => hand[i].n === lo + 1 + k) ?? null));
+      }
+      const keys = type === 'color' ? [0, 1, 2, 3] : Array.from({ length: 12 }, (_, n) => n + 1);
+      return keys.map((key) => {
+        const found = free.filter((i) => (type === 'color' ? hand[i].c : hand[i].n) === key).slice(0, size);
+        return [...found, ...Array(size - found.length).fill(null)];
+      });
+    };
+    const filled = (slots) => slots.filter((i) => i !== null).length;
+    let top = { full: -1, groups: [] };
+    const walk = (list, g, free, groups, count) => {
+      if (g === list.length) {
+        // Bei gleich vielen Treffern lieber eine Gruppe möglichst voll
+        const full = count * 1000 + groups.reduce((sum, slots) => sum + filled(slots) ** 2, 0);
+        if (full > top.full) top = { full, groups };
+        return;
+      }
+      for (const slots of options(list[g], free)) walk(list, g + 1, free.filter((i) => !slots.includes(i)), [...groups, slots], count + filled(slots));
+    };
+    // Beide Reihenfolgen: eine Folge darf eine Zahl bekommen, die sonst im Drilling steckt
+    for (const list of [needs, [...needs].reverse()]) walk(list, 0, plain, [], 0);
+    const wilds = all.filter((i) => hand[i].wild);
+    const front = top.groups.flatMap((slots) => slots.map((i) => i ?? wilds.shift())).filter((i) => i !== undefined);
+    return [...front, ...all.filter((i) => !front.includes(i))];
+  }
+
   return {
-    PHASES, find, check, suggest, accepts, ends, phaseText, need,
+    PHASES, find, check, suggest, byPhase, accepts, ends, phaseText, need,
     create(ids, rnd, settings = {}) {
       const s = { ...base(ids), goal: settings.goal ?? 10, round: 1, dealer: ids.length - 1, phaseOf: Object.fromEntries(ids.map((id) => [id, 1])), score: Object.fromEntries(ids.map((id) => [id, 0])) };
       deal(s, rnd);

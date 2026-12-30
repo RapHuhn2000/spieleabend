@@ -419,3 +419,15 @@ test('Siegertreppchen: Plätze nach Spielstand, ohne Sieger keins', async () => 
   assert.deepEqual(podium('schach', { winners: ['a'] }, ['a', 'b']), [{ place: 1, ids: ['a'] }, { place: 2, ids: ['b'] }]);
   assert.deepEqual(podium('schach', { winners: [] }, ['a', 'b']), []);
 });
+
+test('Phase 10: Hand nach der Phase ordnen', () => {
+  const c = (n, color = 0) => ({ n, c: color });
+  const hand = [c(9), { skip: true }, c(4), c(7), { wild: true }, c(7, 1), c(5), c(2), c(6)];
+  const order = phase10.byPhase(hand, [['set', 3], ['run', 4]]);
+  assert.equal(new Set(order).size, hand.length);
+  const shown = order.map((i) => (hand[i].wild ? 'J' : hand[i].skip ? 'X' : hand[i].n));
+  // Die Folge 4 bis 7 steht zusammen, davor eine Zahl mit dem Joker zum Drilling
+  assert.equal(shown.slice(1, 6).join(), 'J,4,5,6,7');
+  assert.equal(order.map((i) => hand[i].n).filter(Boolean).length, 7);
+  assert.equal(shown.at(-1), 'X');
+});

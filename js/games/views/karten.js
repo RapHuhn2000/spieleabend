@@ -82,6 +82,7 @@ function handOrder() {
       });
       wanted = sorted.map(key);
     },
+    set(hand, indices) { wanted = indices.map((i) => key(hand[i])); },
   };
 }
 
@@ -332,7 +333,12 @@ function meldView({ face, extra, accepts, ends, canLay, aside, staging, sorts })
       });
       stage.append(hand);
       if (sorts && state.hand.length > 1) {
-        stage.append(row('cards sorts', ...sorts.map(([label, rank]) => act(el('button', 'btn', label), () => { order.by(state.hand, rank); redraw(); }))));
+        const buttons = sorts.map(([label, rank]) => act(el('button', 'btn', label), () => { order.by(state.hand, rank); redraw(); }));
+        // Vor dem Auslegen: passende Karten der eigenen Phase nach vorn
+        if (staging && !state.laid[ctx.me] && !staged) {
+          buttons.unshift(act(el('button', 'btn', '🎯 Nach meiner Phase'), () => { order.set(state.hand, staging.byPhase(state.hand, staging.need(state, ctx.me))); redraw(); }));
+        }
+        stage.append(row('cards sorts', ...buttons));
       }
       // Die Ablage ist immer Ziel zum Abwerfen
       const pile = stage.querySelector('.piles').children[1];
@@ -380,7 +386,7 @@ export const phaseView = meldView({
     ['🎨 Nach Farbe', (c) => (c.wild ? [4, 0] : c.skip ? [5, 0] : [c.c, c.n])],
   ],
   staging: {
-    need: p10.need, check: p10.check, suggest: p10.suggest,
+    need: p10.need, check: p10.check, suggest: p10.suggest, byPhase: p10.byPhase,
     title: ([type, size]) => (type === 'color' ? `${size} Karten einer Farbe` : type === 'run' ? `Folge aus ${size}` : `${size} gleiche`),
   },
 });
