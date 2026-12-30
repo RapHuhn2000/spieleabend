@@ -21,5 +21,6 @@ export default [
   ]),
   spiel('romme', 'Rommé', '♦️', 'Sätze und Reihen legen', 6, ansicht.rommeView, [
     { key: 'first', label: 'Erstauslage', choices: [[0, 'frei'], [30, '30 Punkte'], [40, '40 Punkte']], default: 30 },
+    { key: 'rounds', label: 'Runden', choices: [[1, '1'], [3, '3'], [5, '5']], default: 1 },
   ]),
 ];

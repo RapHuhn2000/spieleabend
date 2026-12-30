@@ -342,20 +342,41 @@ export const romme = (() => {
     return (g.hi < 14 && c.r === RANKS[g.hi % 13]) || (g.lo > 1 && c.r === RANKS[g.lo - 2]);
   }
 
-  const count = (s) => { for (const id of s.order) s.tally[id] = `${s.hands[id].length} Karten${s.opened[id] ? ' · ausgelegt' : ''}`; };
+  const count = (s) => { for (const id of s.order) s.tally[id] = `${s.hands[id].length} Karten${s.opened[id] ? ' · ausgelegt' : ''}${s.rounds > 1 ? ` · ${s.minus[id]} Minus` : ''}`; };
   const canLay = (s, id) => {
     const found = find(s.hands[id], !s.opened[id]);
     return found.groups.length > 0 && (s.opened[id] || found.points >= s.first) ? found : null;
   };
-  const byPoints = (s) => best(s.order, (id) => -s.hands[id].reduce((n, c) => n + cardPoints(c), 0));
+  const left = (s, id) => s.hands[id].reduce((n, c) => n + cardPoints(c), 0);
+  const byPoints = (s) => best(s.order, (id) => -(s.minus[id] + left(s, id)));
+
+  function deal(s, rnd) {
+    const stack = shuffle(cards(), rnd);
+    const hands = Object.fromEntries(s.order.map((id) => [id, stack.splice(0, 13)]));
+    Object.assign(s, { hands, stack, pile: [stack.pop()], groups: [], opened: {}, drawn: false, turns: 0 });
+  }
+
+  /** Runde abrechnen: Restkarten zählen als Minuspunkte. */
+  function score(s, winner, msg, rnd) {
+    for (const id of s.order) s.minus[id] += left(s, id);
+    if (s.round >= s.rounds) {
+      const winners = s.rounds === 1 && winner ? [winner] : best(s.order, (id) => -s.minus[id]);
+      end(s, winners, msg);
+      return;
+    }
+    s.round += 1;
+    s.turn = (s.round - 1) % s.order.length;
+    deal(s, rnd);
+    s.msg = `${msg} Runde ${s.round} beginnt.`;
+    count(s);
+  }
 
   return {
     find, accepts, canLay,
     ends: (g, c) => (g.type !== 'run' || !joker(c) ? [] : [g.lo > 1 && 'lo', g.hi < 14 && 'hi'].filter(Boolean)),
     create(ids, rnd, settings = {}) {
-      const stack = shuffle(cards(), rnd);
-      const hands = Object.fromEntries(ids.map((id) => [id, stack.splice(0, 13)]));
-      const s = { ...base(ids), hands, stack, pile: [stack.pop()], groups: [], opened: {}, drawn: false, first: settings.first ?? 30, turns: 0 };
+      const s = { ...base(ids), first: settings.first ?? 30, round: 1, rounds: settings.rounds ?? 1, minus: Object.fromEntries(ids.map((id) => [id, 0])) };
+      deal(s, rnd);
       count(s);
       return s;
     },
@@ -405,9 +426,9 @@ export const romme = (() => {
       if (!s.hands[id].length) {
         const laid = s.groups.filter((g) => g.owner === id).flatMap((g) => g.cards);
         showcase(s, `{${id}} hat keine Karten mehr!`, [{ id, label: 'Gewinnerkarten', win: true, cards: [...laid, ...s.pile.slice(-1)] }]);
-        end(s, [id], `{${id}} hat keine Karten mehr!`);
+        score(s, id, `{${id}} hat keine Karten mehr!`, rnd);
       }
-      else if (s.turns > 300) end(s, byPoints(s), 'Sehr lange Runde – die wenigsten Punkte gewinnen.');
+      else if (s.turns > 300) score(s, byPoints(s)[0], 'Sehr lange Runde – Restkarten zählen.', rnd);
       return s;
     },
     auto(state, _id, rnd = Math.random) {
