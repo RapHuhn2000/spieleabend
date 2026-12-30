@@ -81,6 +81,7 @@ Voreingestellt ist jeweils „Original“. Die Regeln stehen im Spiel unter „A
 ## Weitere Betriebsarten
 
 - **Fernseher:** Der Raum wird auf dem großen Bildschirm eröffnet, der selbst nicht mitspielt. Beitreten per QR-Code.
+- **Fire-TV-App:** In der App „Downloader“ die Adresse `hub.raphuhn2000.de/spieleabend/tv.apk` eingeben. Die App zeigt die Website, neue Spiele kommen also ohne neue Installation. Läuft nur mit Fire OS, nicht mit Vega OS. Selbst bauen: `tv-app/bauen.py`.
 - **Ein Handy für alle:** ohne Internet, das Gerät wird herumgereicht (nach dem ersten Aufruf, als App installierbar).
 
 Fremde Dienste: PeerJS (Vermittlung), Tailwind, Leaflet und qrcode-generator (CDN), Kartenkacheln von OpenStreetMap, Fotos aus der Wikipedia, Hörproben über die iTunes-Suche.
