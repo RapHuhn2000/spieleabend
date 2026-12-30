@@ -24,7 +24,7 @@ with tempfile.TemporaryDirectory() as work:
     run(os.path.join(tools, 'aapt2'), 'compile', '--dir', os.path.join(here, 'res'), '-o', res)
     run(os.path.join(tools, 'aapt2'), 'link', '-o', base, '-I', platform, res,
         '--manifest', os.path.join(here, 'AndroidManifest.xml'),
-        '--min-sdk-version', '22', '--target-sdk-version', '34', '--version-code', '1', '--version-name', '1.0')
+        '--min-sdk-version', '22', '--target-sdk-version', '34', '--version-code', '2', '--version-name', '1.1')
     sources = glob.glob(os.path.join(here, 'src', '**', '*.java'), recursive=True)
     run(os.path.join(java, 'javac'), '-encoding', 'utf-8', '--release', '8', '-classpath', platform, '-d', classes, *sources)
     built = glob.glob(os.path.join(classes, '**', '*.class'), recursive=True)
