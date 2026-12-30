@@ -955,3 +955,18 @@ body.screen .sk-board { width: min(100%, 40rem); }
 .sk-field.corner .sk-icon { font-size: 4.2cqw; }
 .sk-label > * { flex-shrink: 0; }
 .sk-label { overflow: hidden; }
+/* Brett passt in die Bildschirmhöhe, Geldliste steht rechts daneben */
+@media (min-width: 901px) { body:not(.tv):not(.screen) .sk-board { width: min(100%, max(34rem, 100vh - 13rem)); } }
+@media (min-width: 1100px) {
+  #game[data-game="strassen"] :has(> .scores) { display: grid; grid-template-columns: minmax(0, 1fr) 16rem; column-gap: 1rem; align-content: start; }
+  #game[data-game="strassen"] :has(> .scores) > * { grid-column: 1; }
+  #game[data-game="strassen"] :has(> .scores) > .scores { grid-column: 2; grid-row: 1 / span 7; align-self: start; position: sticky; top: 12px; display: flex; flex-direction: column; gap: .5rem; margin: 0; }
+}
+/* Feld antippen: Karte mit Aktionen, Farbgruppe leuchtet */
+.sk-field.group { box-shadow: inset 0 0 0 .5cqw #ffb400; transform: scale(1.05); z-index: 2; }
+.sk-card ul { display: grid; grid-template-columns: 1fr 1fr; gap: .2cqw .8cqw; margin: .4cqw 0; }
+.sk-tools { display: flex; flex-wrap: wrap; justify-content: center; gap: .6cqw; margin-top: .8cqw; }
+.sk-card .btn { font-size: max(.75rem, 1.6cqw); padding: .35em .8em; color: #fff; }
+.sk-card .sk-close { margin-top: .8cqw; opacity: .8; }
+.sk-middle.detail .sk-emblem, .sk-middle.detail .sk-theme { display: none; }
+.sk-middle.detail .sk-title { font-size: 2.6cqw; }

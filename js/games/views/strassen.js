@@ -187,6 +187,8 @@ export const strassenView = standard(() => {
       }
       cell.setAttribute('aria-label', `${nameOf(state, i)}${owner ? `, gehört ${owner.name}` : ''}`);
       cell.onclick = () => { selected = selected === i ? null : i; draw(); };
+      // Beim angetippten Feld leuchtet die ganze Farbgruppe mit
+      if (selected !== null && f.type === 'street' && BOARD[selected].group === f.group) cell.classList.add('group');
       node.append(cell);
     });
     const middle = el('div', 'sk-middle');
@@ -200,19 +202,47 @@ export const strassenView = standard(() => {
       const card = el('div', 'sk-card');
       card.append(el('b', '', state.card.title), el('p', '', state.card.text), el('small', '', name(state.card.by)));
       middle.append(card);
-    } else middle.append(deed(selected ?? state.buy ?? state.auction?.field ?? state.pos[turn] ?? 0));
+    } else {
+      const shown = selected ?? state.buy ?? state.auction?.field ?? state.pos[turn] ?? 0;
+      const card = deed(shown);
+      const tools = manage(shown);
+      if (tools.length) {
+        const row = el('div', 'sk-tools');
+        row.append(...tools);
+        card.append(row);
+      }
+      if (selected !== null) {
+        middle.classList.add('detail');
+        card.append(act('✕ Schließen', () => { selected = null; draw(); }, 'sk-close'));
+      }
+      middle.append(card);
+    }
     node.append(middle);
     return node;
   };
 
   // Eigene Grundstücke mit Bauen, Verkaufen, Hypothek
+  /** Was ich mit einem eigenen Feld gerade tun darf, als Knöpfe. */
+  const manage = (i) => {
+    const { state, me, actors, send } = ctx;
+    if (state.owner[i] !== me || !actors.includes(me) || !['roll', 'end', 'debt'].includes(state.phase)) return [];
+    const { price } = BOARD[i];
+    const open = state.phase !== 'debt';
+    return [
+      open && canBuild(state, me, i) && act(`🏠 Bauen ${houseCost(i)} €`, () => send({ type: 'build', field: i }), 'primary'),
+      canSell(state, me, i) && act(`Haus weg +${houseCost(i) / 2} €`, () => send({ type: 'sell', field: i })),
+      canMortgage(state, me, i) && act(`Beleihen +${price / 2} €`, () => send({ type: 'mortgage', field: i })),
+      open && canRedeem(state, me, i) && act(`Auslösen ${redeemCost(i)} €`, () => send({ type: 'redeem', field: i })),
+    ].filter(Boolean);
+  };
+
   const estate = () => {
     const { state, me, actors, send } = ctx;
     const mine = BOARD.flatMap((f, i) => (state.owner[i] === me ? [i] : []));
     if (!mine.length) return null;
-    const may = actors.includes(me) && ['roll', 'end', 'debt'].includes(state.phase);
+    const may = actors.includes(me) && state.phase === 'debt';
     const box = el('details', 'sk-estate');
-    box.open = estateOpen || (may && state.phase === 'debt');
+    box.open = estateOpen || may;
     box.addEventListener('toggle', () => { estateOpen = box.open; });
     box.append(el('summary', '', `🏠 Mein Besitz (${mine.length})`));
     for (const i of mine) {
@@ -222,12 +252,7 @@ export const strassenView = standard(() => {
       dot.style.background = f.type === 'street' ? COLORS[f.group] : '#64748b';
       const houses = state.houses[i] ?? 0;
       line.append(dot, el('span', '', `${nameOf(state, i)}${houses === 5 ? ' 🏨' : ' ▪'.repeat(houses)}${state.mortgaged[i] ? ' (beliehen)' : ''}`));
-      if (may) {
-        if (state.phase !== 'debt' && canBuild(state, me, i)) line.append(act(`+ Haus ${houseCost(i)} €`, () => send({ type: 'build', field: i })));
-        if (canSell(state, me, i)) line.append(act(`− Haus ${houseCost(i) / 2} €`, () => send({ type: 'sell', field: i })));
-        if (canMortgage(state, me, i)) line.append(act(`Beleihen ${f.price / 2} €`, () => send({ type: 'mortgage', field: i })));
-        if (state.phase !== 'debt' && canRedeem(state, me, i)) line.append(act(`Auslösen ${redeemCost(i)} €`, () => send({ type: 'redeem', field: i })));
-      }
+      line.append(...manage(i));
       box.append(line);
     }
     return box;
