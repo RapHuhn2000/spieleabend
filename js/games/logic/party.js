@@ -75,7 +75,7 @@ export const galgen = (() => {
     },
     view(state) {
       const { word, used, ...open } = state;
-      return { ...open, mask: [...word].map((c) => (state.over || state.guessed.includes(c.toUpperCase()) ? c : null)) };
+      return { ...open, mask: [...word].map((c) => (state.over || [...c.toUpperCase()].every((ch) => state.guessed.includes(ch)) ? c : null)) };
     },
     removePlayer(state, id) {
       const s = copy(state);
@@ -419,10 +419,11 @@ export const werwolf = (() => {
           step(s);
         }
       } else if (s.phase === 'witch') {
-        if (move?.type === 'heal' && s.heal && s.victim) { s.heal = false; s.healed = true; }
+        if (move?.type === 'heal' && s.heal && s.victim && !s.healed) { s.heal = false; s.healed = true; }
         else if (move?.type === 'poison' && s.kill && alive(move.target) && move.target !== id) { s.kill = false; s.poison = move.target; }
         else if (move?.type !== 'skip') fail('Das geht nicht.');
-        step(s);
+        // Beide Tränke in einer Nacht sind erlaubt
+        if (move?.type === 'skip' || (!s.kill && (!s.heal || !s.victim))) step(s);
       } else {
         if (move?.target && !alive(move.target)) fail('Wähl jemanden, der lebt.');
         s.votes[id] = move?.target ?? null;
@@ -440,7 +441,7 @@ export const werwolf = (() => {
         return { target: chosen ?? pick(prey, rnd) };
       }
       if (state.phase === 'seer') return { target: pick(others, rnd) };
-      if (state.phase === 'witch') return state.heal && state.victim && rnd() < 0.5 ? { type: 'heal' } : { type: 'skip' };
+      if (state.phase === 'witch') return state.heal && state.victim && !state.healed && rnd() < 0.5 ? { type: 'heal' } : { type: 'skip' };
       // Bots folgen der Mehrheit, sonst raten sie
       const leading = top(state).filter((p) => p !== me);
       return { target: leading[0] ?? pick(others, rnd) };
@@ -460,6 +461,7 @@ export const werwolf = (() => {
         seen: me === 'seer' ? seen : {},
         votes: state.phase === 'day' || (state.phase === 'wolves' && (me === 'wolf' || dead)) ? votes : {},
         victim: me === 'witch' && state.phase === 'witch' ? victim : null,
+        healed: me === 'witch' && state.phase === 'witch' && healed,
       };
     },
     removePlayer(state, id) {
@@ -531,6 +533,7 @@ export const codenames = (() => {
         s.phase = 'guess';
         s.msg = `Hinweis: ${word} (${move.n})`;
       } else if (move?.type === 'stop') {
+        if (!s.clue.used) fail('Erst mindestens einmal raten.');
         swap(s);
         s.msg = `{${id}} beendet den Zug.`;
       } else {

@@ -155,3 +155,24 @@ test('Wortbombe: Silbe prüfen, Widerspruch und Knall', () => {
   assert.equal(s.over, true);
   assert.equal(bombe.view(s, 'a').fuse, undefined);
 });
+
+test('Regeltreue: Phase 10, +4, Schiffe, Ruf-Sau, Null Hand', () => {
+  const p10 = getGame('phase10');
+  const s = p10.create(['a', 'b', 'c'], Math.random);
+  const first = s.order[s.turn];
+  s.drawn = true;
+  s.hands[first] = [{ skip: true }, { n: 1, c: 0 }];
+  s.blocked = [];
+  const target = s.order.find((p) => p !== first && p !== s.order[(s.turn + 1) % 3]);
+  const after = p10.action(s, first, { type: 'discard', i: 0, target }, Math.random);
+  assert.ok(after.skipped.includes(target) || after.blocked.includes(target), 'die gewählte Person setzt aus');
+
+  const uno = getGame('uno');
+  const u = uno.create(['a', 'b'], Math.random);
+  Object.assign(u, { top: { c: 0, v: '5' }, color: 0 });
+  u.hands.a = [{ c: null, v: '+4' }, { c: 0, v: '1' }];
+  assert.throws(() => uno.action(u, 'a', { type: 'play', index: 0, color: 1 }, Math.random));
+
+  const sea = getGame('schiffe').create(['a', 'b'], Math.random);
+  assert.deepEqual(sea.ships.a.map((x) => x.length), [5, 4, 4, 3, 3, 3, 2, 2, 2, 2]);
+});

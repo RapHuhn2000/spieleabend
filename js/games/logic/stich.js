@@ -54,7 +54,14 @@ export function legal(state, id) {
   const all = hand.map((_, i) => i);
   const c = state.contract;
   // Ein voller Stich ist abgeräumt: wer ihn gewonnen hat, spielt frei aus
-  if (!state.trick.length || state.trick.length === state.order.length) return all;
+  if (!state.trick.length || state.trick.length === state.order.length) {
+    // Wer die Ruf-Sau hält, darf ihre Farbe nur mit ihr selbst anspielen – außer mit vier oder mehr davon
+    if (c.kind === 'ruf' && !state.searched) {
+      const suit = all.filter((i) => hand[i].s === c.suit && trumpPower(c, hand[i]) === null);
+      if (suit.length < 4 && suit.some((i) => hand[i].r === 'A')) return all.filter((i) => !suit.includes(i) || hand[i].r === 'A');
+    }
+    return all;
+  }
   const lead = groupOf(c, state.trick[0].card);
   const follow = all.filter((i) => groupOf(c, hand[i]) === lead);
   if (c.kind === 'ruf') {
@@ -186,9 +193,10 @@ export const skat = (() => {
     let won;
     let text;
     if (s.contract.kind === 'null') {
-      const over = s.bid > 23;
+      const base = s.handGame ? 35 : 23;
+      const over = s.bid > base;
       won = s.tricks[d] === 0 && !over;
-      value = over ? 23 * Math.ceil(s.bid / 23) : 23;
+      value = over ? base * Math.ceil(s.bid / base) : base;
       text = over ? 'Null überreizt' : won ? 'Null gewonnen' : 'Null verloren';
     } else {
       const eyes = s.points[d] + s.hidden.reduce((n, c) => n + augen(c), 0);
@@ -349,7 +357,7 @@ export const schafkopf = (() => {
   function deal(s, rnd) {
     s.sortBy = { kind: 'ruf' };
     dealHands(s, cardsOf(PLAIN), 8, rnd);
-    Object.assign(s, { phase: 'bid', asked: 0, offer: null, declarer: null, contract: null, trick: [], lastTrick: null, points: zero(s.order), tricks: zero(s.order), partner: null });
+    Object.assign(s, { phase: 'bid', asked: 0, offer: null, declarer: null, contract: null, trick: [], lastTrick: null, points: zero(s.order), tricks: zero(s.order), partner: null, searched: false });
     s.hidden = { team: [] };
     s.turn = (s.dealer + 1) % 4;
   }
@@ -365,7 +373,9 @@ export const schafkopf = (() => {
     const eyes = team.reduce((n, id) => n + s.points[id], 0);
     const won = eyes >= 61;
     const schneider = won ? eyes > 90 : eyes <= 30;
-    const unit = (s.contract.kind === 'ruf' ? 1 : 2) + (schneider ? 1 : 0);
+    const tricks = team.reduce((n, id) => n + s.tricks[id], 0);
+    const schwarz = tricks === 0 || tricks === 8;
+    const unit = (s.contract.kind === 'ruf' ? 1 : 2) + (schneider ? 1 : 0) + (schwarz ? 1 : 0);
     for (const id of s.order) {
       const mine = team.includes(id);
       s.score[id] += (mine === won ? unit : -unit) * (team.length === 1 && mine ? 3 : 1);
@@ -410,6 +420,8 @@ export const schafkopf = (() => {
         lead(s);
         const card = s.hands[id][move?.i];
         const done = playCard(s, id, move?.i);
+        const first = s.trick[0]?.card;
+        if (s.contract.kind === 'ruf' && first && first.s === s.contract.suit && trumpPower(s.contract, first) === null && s.trick.length === 1) s.searched = true;
         if (s.contract.kind === 'ruf' && card.s === s.contract.suit && card.r === 'A') s.partner = id;
         if (done) finish(s, rnd);
       }

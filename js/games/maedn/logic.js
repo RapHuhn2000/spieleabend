@@ -15,12 +15,8 @@ function canMove(state, id, index, die) {
   const pos = mine[index];
   if (pos === HOME) return die === 6 && !mine.includes(0);
   const target = pos + die;
-  if (target > LAST || mine.includes(target)) return false;
-  // Im Ziel darf nicht übersprungen werden
-  if (target >= TRACK_LENGTH) {
-    return !mine.some((other) => other > pos && other >= TRACK_LENGTH && other < target);
-  }
-  return true;
+  // Überspringen ist überall erlaubt, nur stehen dürfen zwei eigene nicht auf einem Feld
+  return target <= LAST && !mine.includes(target);
 }
 
 function captures(state, id, index, die) {
@@ -73,7 +69,8 @@ export function create(ids, rnd, options = {}) {
   return {
     order: [...ids],
     seats: Object.fromEntries(ids.map((id, i) => [id, seats[i]])),
-    pieces: Object.fromEntries(ids.map((id) => [id, [HOME, HOME, HOME, HOME]])),
+    // Nach der Spielregel steht eine Figur schon auf dem Startfeld
+    pieces: Object.fromEntries(ids.map((id) => [id, [0, HOME, HOME, HOME]])),
     turn: 0,
     phase: 'roll',
     die: null,

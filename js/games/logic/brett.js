@@ -476,6 +476,12 @@ export const schach = (() => {
     });
   }
 
+  // Stellung für die Wiederholungsregel; en passant zählt nur, wenn man wirklich schlagen könnte
+  const position = (s) => `${s.board.join()}${colorOf(s)}${moves(s).some((m) => m.passant !== undefined) ? s.ep : '-'}${JSON.stringify(s.castle)}`;
+  // Damit lässt sich nicht mehr mattsetzen: blanke Könige, eine Leichtfigur oder nur gleichfarbige Läufer
+  const dead = (board, rest) => (rest.length === 1 && 'nb'.includes(rest[0][0]))
+    || (rest.every((p) => p[0] === 'b') && new Set(board.flatMap((p, i) => (p?.[0] === 'b' ? [(i % 8 + Math.floor(i / 8)) % 2] : []))).size < 2);
+
   return {
     moves, attacked,
     create(ids) {
@@ -484,11 +490,13 @@ export const schach = (() => {
         ...back.map((t) => `${t}b`), ...Array(8).fill('pb'), ...Array(32).fill(null),
         ...Array(8).fill('pw'), ...back.map((t) => `${t}w`),
       ];
-      return {
+      const s = {
         ...base(ids), board, castle: { w: [true, true], b: [true, true] }, ep: null,
         half: 0, ply: 0, seen: {}, last: null, check: false,
         msg: `{${ids[0]}} spielt Weiß und beginnt.`,
       };
+      s.seen[position(s)] = 1;
+      return s;
     },
     action(state, id, move) {
       must(state, id);
@@ -510,14 +518,14 @@ export const schach = (() => {
       next(s);
       const foe = colorOf(s);
       s.check = attacked(s.board, s.board.indexOf(`k${foe}`), color);
-      const key = `${s.board.join()}${foe}${s.ep}${JSON.stringify(s.castle)}`;
+      const key = position(s);
       s.seen[key] = (s.seen[key] ?? 0) + 1;
       const rest = s.board.filter((p) => p && p[0] !== 'k');
       s.msg = s.check ? 'Schach!' : '';
       if (!moves(s).length) end(s, s.check ? [id] : [], s.check ? 'Schachmatt!' : 'Patt – unentschieden.');
       else if (s.half >= 100) end(s, [], '50 Züge ohne Schlag oder Bauernzug – unentschieden.');
       else if (s.seen[key] >= 3) end(s, [], 'Dreimal dieselbe Stellung – unentschieden.');
-      else if (!rest.length || (rest.length === 1 && 'nb'.includes(rest[0][0]))) end(s, [], 'Zu wenig Material – unentschieden.');
+      else if (dead(s.board, rest)) end(s, [], 'Zu wenig Material – unentschieden.');
       else if (s.ply >= 300) end(s, [], 'Sehr lange Partie – unentschieden.');
       return s;
     },
@@ -640,7 +648,7 @@ export const halma = (() => {
 /* ---------- Schiffe versenken ---------- */
 export const schiffe = (() => {
   const N = 10;
-  const FLEET = [5, 4, 4, 3, 3, 3, 2, 2];
+  const FLEET = [5, 4, 4, 3, 3, 3, 2, 2, 2, 2];
 
   /** Zufällige Flotte; Schiffe berühren sich nicht. */
   function fleet(rnd) {

@@ -422,6 +422,12 @@ export const schwimmen = (() => {
     Object.assign(s, { knocked: null, passes: 0, moves: 0 });
   }
 
+  // Liegt schon beim Geben 31 oder Feuer auf der Hand, wird sofort aufgedeckt
+  function start(s, rnd) {
+    deal(s, rnd);
+    if (Object.values(s.hands).some((hand) => score(hand) >= 31)) reveal(s, rnd);
+  }
+
   function reveal(s, rnd) {
     const players = s.order.filter(alive(s));
     const points = Object.fromEntries(players.map((id) => [id, score(s.hands[id])]));
@@ -442,7 +448,7 @@ export const schwimmen = (() => {
     else {
       s.dealer = (s.dealer + 1) % s.order.length;
       advance(s, alive(s), s.dealer);
-      deal(s, rnd);
+      start(s, rnd);
     }
   }
 
@@ -461,7 +467,7 @@ export const schwimmen = (() => {
     create(ids, rnd, settings = {}) {
       const s = { ...base(ids), lives: Object.fromEntries(ids.map((id) => [id, settings.lives ?? 3])), round: 1, dealer: 0, last: null };
       count(s);
-      deal(s, rnd);
+      start(s, rnd);
       return s;
     },
     action(state, id, move, rnd) {

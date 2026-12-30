@@ -127,9 +127,6 @@ test('Bots: nur der Gastgeber fügt sie hinzu, sie spielen allein bis zum Ende',
   assert.ok(r.players.slice(1).every((p) => p.bot));
   assert.equal(updatePresence(r, 10 ** 9), false);
   handle(r, 'p1', { t: 'start' }, 0, rnd);
-  handle(r, 'p1', { t: 'move', move: { type: 'roll' } }, 0, () => 0);
-  handle(r, 'p1', { t: 'move', move: { type: 'roll' } }, 0, () => 0);
-  handle(r, 'p1', { t: 'move', move: { type: 'roll' } }, 0, () => 0);
   let now = 0;
   for (let i = 0; i < 200000 && !r.match.state.over; i++) {
     if (getGame('maedn').turnOf(r.match.state) === 'p1') handle(r, 'p1', { t: 'move', move: getGame('maedn').auto(r.match.state) }, now, rnd);
@@ -154,6 +151,9 @@ test('Mensch ärgere dich nicht: Zugregeln', () => {
   const game = getGame('maedn');
   const six = () => 0.99;
   let s = game.create(['a', 'b'], rnd);
+  assert.equal(s.pieces.a[0], 0, 'eine Figur steht schon auf dem Start');
+  s.pieces.a[0] = -1;
+  s.pieces.b[0] = -1;
   for (let i = 0; i < 2; i++) s = game.action(s, 'a', { type: 'roll' }, () => 0);
   assert.equal(game.turnOf(s), 'a', 'drei Versuche');
   s = game.action(s, 'a', { type: 'roll' }, () => 0);
@@ -168,17 +168,17 @@ test('Mensch ärgere dich nicht: Zugregeln', () => {
   // Rauswurf: b steht auf Feld 20, a kommt von Feld 17 mit einer 3
   s = game.create(['a', 'b'], rnd);
   s.pieces.a[0] = 17;
-  s.pieces.b[0] = 0;
+  s.pieces.b[0] = 0; // Feld 20
   s = game.action(s, 'a', { type: 'roll' }, () => 0.4);
   s = game.action(s, 'a', { type: 'piece', index: 0 }, rnd);
   assert.equal(s.pieces.b[0], -1);
   assert.deepEqual(s.last.captured, ['b']);
 
-  // Im Ziel nicht überspringen
+  // Im Ziel darf übersprungen werden
   s = game.create(['a', 'b'], rnd);
   s.pieces.a = [39, 41, -1, -1];
   s = game.action(s, 'a', { type: 'roll' }, () => 0.4);
-  assert.ok(!s.legal.includes(0));
+  assert.ok(s.legal.includes(0));
 });
 
 test('Verlassen nach einem Sieg stürzt nicht ab', () => {

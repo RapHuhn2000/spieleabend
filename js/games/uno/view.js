@@ -1,6 +1,6 @@
 // UNO-Oberfläche: Ablagestapel, Nachziehstapel, eigene Hand, Farbwahl.
 import { el } from '../../ui/dom.js';
-import { fits } from './logic.js';
+import { playable } from './logic.js';
 import { showcase } from '../../ui/showcase.js';
 import { motion } from '../../ui/motion.js';
 
@@ -104,7 +104,7 @@ export default function mount(root, api) {
     hand.replaceChildren(...state.hand.map((card, index) => {
       const node = face(card, 'button');
       node.type = 'button';
-      node.disabled = !myTurn || !fits(card, state.top, state.color) || (state.drawn && index !== state.hand.length - 1);
+      node.disabled = !myTurn || !playable(card, state.hand, state.top, state.color) || (state.drawn && index !== state.hand.length - 1);
       node.onclick = () => {
         if (card.c !== null) return api.send({ type: 'play', index });
         picker.replaceChildren(el('p', '', 'Welche Farbe wünschst du dir?'), ...COLORS.map(([color, label], c) => {

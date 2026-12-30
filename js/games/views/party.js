@@ -240,7 +240,7 @@ export const werwolfView = standard(() => {
     else if (state.phase === 'seer') choose(alive.filter((id) => id !== me), (target) => send({ target }));
     else if (state.phase === 'witch') {
       if (state.victim) stage.append(el('p', 'caption', `Die Wölfe haben ${name(state.victim)} gewählt.`));
-      if (state.heal && state.victim) stage.append(btn('💚 Heilen', () => send({ type: 'heal' }), 'primary'));
+      if (state.heal && state.victim && !state.healed) stage.append(btn('💚 Heilen', () => send({ type: 'heal' }), 'primary'));
       if (state.kill) stage.append(btn(poison ? 'Doch nicht vergiften' : '☠️ Jemanden vergiften', () => { poison = !poison; draw(); }));
       if (poison) choose(alive.filter((id) => id !== me), (target) => send({ type: 'poison', target }));
       stage.append(btn('Nichts tun', () => send({ type: 'skip' })));
@@ -279,7 +279,7 @@ export const codenamesView = standard(({ keep, api }) => {
     }, 'codes'));
     seen = [...state.open];
     clue.form.hidden = !(mine && state.phase === 'clue');
-    if (mine && state.phase === 'guess') button('Zug beenden', { type: 'stop' });
+    if (mine && state.phase === 'guess' && state.clue.used) button('Zug beenden', { type: 'stop' });
   };
 });
 

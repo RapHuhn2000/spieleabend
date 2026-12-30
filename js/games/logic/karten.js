@@ -8,8 +8,8 @@ export const phase10 = (() => {
     [['set', 3], ['set', 3]], [['set', 3], ['run', 4]], [['set', 4], ['run', 4]], [['run', 7]], [['run', 8]],
     [['run', 9]], [['set', 4], ['set', 4]], [['color', 7]], [['set', 5], ['set', 2]], [['set', 5], ['set', 3]],
   ];
-  // Wortlaut der Phasenkarte aus der deutschen Spielanleitung
-  const NAMEN = ['Zwei Drillinge', 'Drilling und Viererfolge', 'Vierling und Viererfolge', 'Siebenerfolge', 'Achterfolge', 'Neunerfolge', 'Zwei Vierlinge', '7 Karten einer Farbe', 'Fünfling und Zwilling', 'Fünfling und Drilling'];
+  // Wortlaut der gedruckten Phasenkarte
+  const NAMEN = ['2 Drillinge', '1 Drilling + 1 Viererfolge', '1 Vierling + 1 Viererfolge', '1 Siebenerfolge', '1 Achterfolge', '1 Neunerfolge', '2 Vierlinge', '7 Karten einer Farbe', '1 Fünfling + 1 Zwilling', '1 Fünfling + 1 Drilling'];
   const phaseText = (p) => NAMEN[p - 1];
 
   function cards() {
@@ -30,7 +30,8 @@ export const phase10 = (() => {
     const options = [];
     const offer = (picked, meta) => {
       const missing = size - picked.length;
-      if (missing <= wilds.length) options.push({ type, ...meta, idx: [...picked, ...wilds.slice(0, missing)] });
+      // Jede Gruppe braucht mindestens eine Zahlenkarte
+      if (picked.length && missing <= wilds.length) options.push({ type, ...meta, idx: [...picked, ...wilds.slice(0, missing)] });
     };
     if (type === 'set') for (let n = 1; n <= 12; n++) offer(real.filter((i) => hand[i].n === n).slice(0, size), { n });
     if (type === 'color') for (let c = 0; c < 4; c++) offer(real.filter((i) => hand[i].c === c).slice(0, size), { c });
@@ -78,14 +79,20 @@ export const phase10 = (() => {
   function deal(s, rnd) {
     s.stack = shuffle(cards(), rnd);
     s.hands = Object.fromEntries(s.order.map((id) => [id, s.stack.splice(0, 10)]));
-    let first = s.stack.pop();
-    while (first.skip) { s.stack.unshift(first); first = s.stack.pop(); }
+    const first = s.stack.pop();
     s.pile = [first];
     s.groups = [];
     s.laid = {};
     s.skipped = [];
+    s.blocked = [];
     s.drawn = false;
     s.turns = 0;
+    // Links vom Geber beginnt; eine offene Aussetzen-Karte trifft gleich diese Person
+    s.turn = (s.dealer + 1) % s.order.length;
+    if (first.skip) {
+      s.blocked.push(s.order[s.turn]);
+      s.turn = (s.turn + 1) % s.order.length;
+    }
   }
 
   function finishRound(s, out, rnd) {
@@ -107,7 +114,6 @@ export const phase10 = (() => {
     }
     s.round += 1;
     s.dealer = (s.dealer + 1) % s.order.length;
-    s.turn = s.dealer;
     deal(s, rnd);
     count(s);
   }
@@ -121,15 +127,18 @@ export const phase10 = (() => {
       const at = s.skipped.indexOf(s.order[s.turn]);
       if (at < 0) return;
       s.skipped.splice(at, 1);
+      s.blocked.push(s.order[s.turn]);
     }
   }
 
   const need = (s, id) => PHASES[s.phaseOf[id] - 1];
+  // Niemand setzt zweimal hintereinander aus
+  const skippable = (s, id) => s.order.filter((p) => p !== id && !s.skipped.includes(p) && !s.blocked.includes(p));
 
   return {
-    PHASES, find, accepts, ends, phaseText, need,
+    PHASES, find, accepts, ends, phaseText, need, skippable,
     create(ids, rnd, settings = {}) {
-      const s = { ...base(ids), goal: settings.goal ?? 10, round: 1, dealer: 0, phaseOf: Object.fromEntries(ids.map((id) => [id, 1])), score: Object.fromEntries(ids.map((id) => [id, 0])) };
+      const s = { ...base(ids), goal: settings.goal ?? 10, round: 1, dealer: ids.length - 1, phaseOf: Object.fromEntries(ids.map((id) => [id, 1])), score: Object.fromEntries(ids.map((id) => [id, 0])) };
       deal(s, rnd);
       count(s);
       return s;
@@ -177,10 +186,17 @@ export const phase10 = (() => {
         if (!card) fail('Welche Karte?');
         hand.splice(move.i, 1);
         s.pile.push(card);
+        // Nach einem eigenen Zug darf man wieder zum Aussetzen gezwungen werden
+        s.blocked = s.blocked.filter((p) => p !== id);
         if (card.skip) {
-          const victim = s.order[(s.turn + 1) % s.order.length];
-          s.skipped.push(victim);
-          s.msg = `{${victim}} muss aussetzen.`;
+          const others = skippable(s, id);
+          if (move.target !== undefined && !others.includes(move.target)) fail('Diese Person kann gerade nicht aussetzen.');
+          const next = s.order[(s.turn + 1) % s.order.length];
+          const victim = move.target ?? (others.includes(next) ? next : others[0]);
+          if (victim) {
+            s.skipped.push(victim);
+            s.msg = `{${victim}} muss aussetzen.`;
+          } else s.msg = 'Niemand kann gerade aussetzen.';
         }
         if (!hand.length) finishRound(s, id, rnd);
         else nextTurn(s, rnd);
@@ -295,12 +311,15 @@ export const romme = (() => {
   }
 
   /** Beste Kombination nicht überlappender Gruppen. */
-  function find(hand) {
-    const list = candidates(hand).sort((a, b) => b.idx.length - a.idx.length || b.points - a.points).slice(0, 80);
+  function find(hand, byPoints = false) {
+    const better = (size, total, top) => (byPoints
+      ? total > top.points || (total === top.points && size > top.size)
+      : size > top.size || (size === top.size && total > top.points));
+    const list = candidates(hand).sort((a, b) => (byPoints ? b.points - a.points : b.idx.length - a.idx.length || b.points - a.points)).slice(0, 80);
     let top = { groups: [], size: 0, points: 0 };
     let nodes = 0;
     const walk = (from, used, groups, size, total) => {
-      if (size > top.size || (size === top.size && total > top.points)) top = { groups: [...groups], size, points: total };
+      if (better(size, total, top)) top = { groups: [...groups], size, points: total };
       for (let i = from; i < list.length && nodes < 4000; i++) {
         const g = list[i];
         if (g.idx.some((k) => used.has(k))) continue;
@@ -325,7 +344,7 @@ export const romme = (() => {
 
   const count = (s) => { for (const id of s.order) s.tally[id] = `${s.hands[id].length} Karten${s.opened[id] ? ' · ausgelegt' : ''}`; };
   const canLay = (s, id) => {
-    const found = find(s.hands[id]);
+    const found = find(s.hands[id], !s.opened[id]);
     return found.groups.length > 0 && (s.opened[id] || found.points >= s.first) ? found : null;
   };
   const byPoints = (s) => best(s.order, (id) => -s.hands[id].reduce((n, c) => n + cardPoints(c), 0));
@@ -605,14 +624,17 @@ export const poker = (() => {
         put(s, id, call);
         s.msg = call ? `{${id}} geht mit.` : `{${id}} schiebt.`;
       } else if (move?.type === 'raise') {
+        if (s.acted[id]) fail('Du kannst nur noch mitgehen oder aussteigen.');
         const all = s.bets[id] + s.chips[id];
         const to = Math.min(all, Math.floor(move.to));
         if (!Number.isFinite(to) || to <= s.current || (to < s.current + s.raise && to < all)) fail('Zu wenig erhöht.');
         const by = to - s.current;
         put(s, id, to - s.bets[id]);
         s.current = to;
-        if (by >= s.raise) s.raise = by;
-        s.acted = {};
+        if (by >= s.raise) {
+          s.raise = by;
+          s.acted = {};
+        }
         s.msg = `{${id}} ${s.chips[id] ? `erhöht auf ${to}` : 'geht All-in'}.`;
       } else fail('Unbekannter Zug.');
       s.acted[id] = true;
@@ -632,7 +654,7 @@ export const poker = (() => {
         strength = [0.15, 0.45, 0.65, 0.75, 0.85, 0.9, 0.95, 1, 1][kind];
       }
       const all = state.bets[id] + state.chips[id];
-      if (strength > 0.72 && rnd() < 0.5 && all > state.current) return { type: 'raise', to: Math.min(all, state.current + state.raise * 2) };
+      if (strength > 0.72 && !state.acted[id] && rnd() < 0.5 && all > state.current) return { type: 'raise', to: Math.min(all, state.current + state.raise * 2) };
       if (!call) return { type: 'call' };
       return { type: strength + rnd() * 0.35 > 0.4 + call / (state.chips[id] + 1) * 0.4 ? 'call' : 'fold' };
     },

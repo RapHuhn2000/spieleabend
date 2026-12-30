@@ -314,12 +314,12 @@ button.bigcard { cursor: pointer; }
 /* Phase 10 */
 .withaside { display: flex; flex-wrap: wrap; gap: 14px; width: 100%; align-items: flex-start; justify-content: center; }
 .playarea { flex: 1 1 280px; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 10px; }
-.phasecard { flex: 0 0 158px; padding: 8px; border-radius: 12px; background: #fff; color: #15101f; box-shadow: 0 6px 16px #0007; }
-.phasecard .title { display: block; text-align: center; margin-bottom: 4px; }
+.phasecard { flex: 0 0 214px; padding: 10px 8px; border-radius: 14px; background: #fff; color: #15101f; box-shadow: 0 6px 16px #0007, inset 0 0 0 5px #fff, inset 0 0 0 6.5px #15101f; }
+.phasecard .title { display: block; text-align: center; margin: 2px 0 8px; font-weight: 500; font-size: .98rem; }
 .phasecard ol { list-style: none; margin: 0; padding: 0; }
 .phasecard li { display: flex; align-items: center; gap: 6px; padding: 2px 4px; border-radius: 6px; font-size: .74rem; line-height: 1.25; }
 .phasecard li i { flex: 0 0 18px; font-style: normal; font-weight: 800; text-align: center; }
-.phasecard li span { flex: 1; }
+.phasecard li span { flex: 1; font-weight: 700; }
 .phasecard li em { font-style: normal; }
 .phasecard li.done { opacity: .5; }
 .phasecard li.now { background: var(--accent); color: #fff; font-weight: 800; }
@@ -453,7 +453,7 @@ button.uno:not(.back):hover:not(:disabled) { transform: translateY(-14px) rotate
 .slot-btn { font-size: .9rem; }
 .goal { font-size: 1.05rem; }
 .status { font-size: 1.5rem; }
-.phasecard li { font-size: .82rem; }
+.phasecard li { font-size: .8rem; }
 .answers .bigcard { width: min(100%, 220px); min-height: 120px; }
 .year { font-size: 1.05rem; }
 

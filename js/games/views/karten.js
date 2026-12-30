@@ -37,14 +37,14 @@ function p10Card(card, { onClick, selected } = {}) {
 /** Phasenkarte wie in der Schachtel: eigene Phase hervorgehoben, dazu wo die anderen stehen. */
 function phaseCard({ state, me, players }) {
   const card = el('div', 'phasecard');
-  card.append(el('b', 'title', 'Phasen'));
+  card.append(el('b', 'title', 'Die 10 Phasen sind:'));
   const list = el('ol');
   const own = state.phaseOf[me];
   for (let p = 1; p <= state.goal; p++) {
     const item = el('li', p === own ? 'now' : own > p ? 'done' : '');
     if (p === own) item.setAttribute('aria-current', 'step');
     const who = players.filter((pl) => state.phaseOf[pl.id] === p && pl.id !== me).map((pl) => pl.avatar).join('');
-    item.append(el('i', '', own > p ? '✓' : String(p)), el('span', '', p10.phaseText(p)), el('em', '', who));
+    item.append(el('i', '', own > p ? '✓' : '①②③④⑤⑥⑦⑧⑨⑩'[p - 1]), el('span', '', p10.phaseText(p)), el('em', '', who));
     list.append(item);
   }
   card.append(list);
@@ -157,9 +157,11 @@ function draggable(node, hand, { start: begin, end, sort, targets }) {
 }
 
 /** Ablage-Spiele: ziehen, auslegen, Karte antippen und dann abwerfen oder anlegen. */
-function meldView({ face, extra, accepts, ends, canLay, aside }) {
+function meldView({ face, extra, accepts, ends, canLay, aside, victims }) {
   return standard((parts) => {
     let chosen = null;
+    // Stelle der Aussetzen-Karte, für die noch eine Person gewählt werden muss
+    let skipping = null;
     let ctx = null;
     const order = handOrder();
     // Solange eine Karte in der Luft ist, wird nicht neu gezeichnet
@@ -182,6 +184,9 @@ function meldView({ face, extra, accepts, ends, canLay, aside }) {
         board = el('div', 'playarea');
         stage.append(row('withaside', aside(ctx), board));
       }
+      const discard = (i) => {
+        if (victims?.(ctx, state.hand[i]).length > 1) { skipping = i; redraw(); } else send({ type: 'discard', i });
+      };
       const stack = face(null, mine && !state.drawn ? { onClick: () => send({ type: 'draw', from: 'stack' }) } : {});
       stack.classList.add('stack');
       board.append(row(`cards piles ${mine && !state.drawn ? 'ready' : ''}`, stack,
@@ -227,7 +232,7 @@ function meldView({ face, extra, accepts, ends, canLay, aside }) {
             const action = t.add(state.hand[i]);
             if (!action) return [];
             const two = action.type === 'add' && ends(state.groups[action.group], state.hand[i]).length > 1;
-            return [{ node: t.node, drop: two ? () => { chosen = i; redraw(); } : () => send({ ...action, i }) }];
+            return [{ node: t.node, drop: two ? () => { chosen = i; redraw(); } : action.type === 'discard' ? () => discard(i) : () => send({ ...action, i }) }];
           }) : []),
         });
         hand.append(node);
@@ -239,11 +244,16 @@ function meldView({ face, extra, accepts, ends, canLay, aside }) {
       if (state.hand.length > 1) keep.append(el('p', 'caption', mine && state.drawn ? 'Karte auf die Ablage oder an eine Gruppe ziehen' : '↔ Karten ziehen zum Sortieren'));
       const hint = !mine ? '' : !state.drawn ? 'Zieh vom Stapel oder von der Ablage.' : chosen === null ? 'Karte antippen: abwerfen oder anlegen.' : 'Gruppe antippen zum Anlegen oder abwerfen.';
       if (hint) keep.append(el('p', 'goal', hint));
-      if (mine && state.drawn && chosen !== null) keep.append(act(el('button', 'btn primary', 'Abwerfen'), () => send({ type: 'discard', i: chosen })));
+      if (mine && state.drawn && chosen !== null) keep.append(act(el('button', 'btn primary', 'Abwerfen'), () => discard(chosen)));
+      if (mine && skipping !== null) {
+        keep.append(el('p', 'goal', 'Wer muss aussetzen?'));
+        keep.append(row('', ...victims(ctx, state.hand[skipping]).map((pid) => act(el('button', 'btn', name(pid)), () => send({ type: 'discard', i: skipping, target: pid })))));
+      }
     };
     paint = (data) => {
       ctx = data;
       chosen = null;
+      skipping = null;
       draw();
       known = data.state.hand;
       extra(data);
@@ -261,6 +271,7 @@ export const phaseView = meldView({
   ends: p10.ends,
   canLay: ({ state, me }) => !!state.laid[me],
   aside: phaseCard,
+  victims: ({ state, me }, card) => (card?.skip ? p10.skippable(state, me) : []),
   extra: ({ state, me, mine, button }) => {
     if (mine && state.drawn && !state.laid[me] && p10.find(state.hand, p10.need(state, me))) button('✨ Phase auslegen', { type: 'lay' }, 'primary big');
   },
@@ -273,7 +284,7 @@ export const rommeView = meldView({
   canLay: ({ state, me }) => !!state.opened[me],
   extra: ({ state, me, mine, button }) => {
     if (!mine || !state.drawn) return;
-    const found = rm.find(state.hand);
+    const found = rm.find(state.hand, !state.opened[me]);
     if (found.groups.length && (state.opened[me] || found.points >= state.first)) button(`✨ Auslegen (${found.points} Punkte)`, { type: 'lay' }, 'primary big');
   },
 });
@@ -296,5 +307,5 @@ export const pokerView = standard(() => ({ state, mine, me, name, stage, button 
   button(call ? `Mitgehen (${Math.min(call, state.chips[me])})` : 'Schieben', { type: 'call' }, 'primary');
   if (call) button('Aussteigen', { type: 'fold' });
   const steps = [...new Set([state.current + state.raise, state.current + Math.max(state.raise, state.pot), all])].filter((to) => to > state.current && to <= all);
-  for (const to of steps) button(to === all ? `All-in (${to})` : `Erhöhen auf ${to}`, { type: 'raise', to });
+  for (const to of state.acted[me] ? [] : steps) button(to === all ? `All-in (${to})` : `Erhöhen auf ${to}`, { type: 'raise', to });
 });

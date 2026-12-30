@@ -21,6 +21,9 @@ function shuffle(list, rnd) {
 
 export const fits = (card, top, color) => card.c === null || card.c === color || card.v === top.v;
 
+/** +4 darf nur legen, wer die aktuelle Farbe nicht auf der Hand hat. */
+export const playable = (card, hand, top, color) => fits(card, top, color) && !(card.v === '+4' && hand.some((other) => other.c === color));
+
 export function create(ids, rnd, options = {}) {
   const draw = shuffle(deck(), rnd);
   const hands = Object.fromEntries(ids.map((id) => [id, draw.splice(0, options.hand ?? 7)]));
@@ -80,7 +83,7 @@ export function action(state, id, move, rnd) {
     give(s, id, 1, rnd);
     s.last = { type: 'draw', by: id };
     const card = s.hands[id][before];
-    if (card && fits(card, s.top, s.color)) s.drawn = true;
+    if (card && playable(card, s.hands[id], s.top, s.color)) s.drawn = true;
     else step(s);
     return s;
   }
@@ -99,6 +102,7 @@ export function action(state, id, move, rnd) {
   if (s.drawn && index !== hand.length - 1) throw new RoomError('Jetzt nur die gezogene Karte.');
   const card = hand[index];
   if (!fits(card, s.top, s.color)) throw new RoomError('Die Karte passt nicht.');
+  if (!playable(card, hand, s.top, s.color)) throw new RoomError('+4 geht nur, wenn du die Farbe nicht hast.');
   if (card.c === null && ![0, 1, 2, 3].includes(move.color)) throw new RoomError('Wähle eine Farbe.');
 
   hand.splice(index, 1);
@@ -137,7 +141,7 @@ export function auto(state) {
   const hand = state.hands[id];
   if (hand.length <= 2 && !state.said[id]) return { type: 'uno' };
   const usable = hand.map((card, index) => ({ card, index }))
-    .filter(({ card, index }) => fits(card, state.top, state.color) && (!state.drawn || index === hand.length - 1))
+    .filter(({ card, index }) => playable(card, hand, state.top, state.color) && (!state.drawn || index === hand.length - 1))
     .sort((a, b) => Number(a.card.c === null) - Number(b.card.c === null));
   if (!usable.length) return { type: state.drawn ? 'pass' : 'draw' };
   const count = (c) => hand.filter((card) => card.c === c).length;
