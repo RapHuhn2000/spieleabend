@@ -120,7 +120,15 @@ export function join(room, profile, token, now) {
   }
   if (room.banned?.includes(token)) fail('Der Gastgeber hat dich aus diesem Raum entfernt.');
   if (room.locked) fail('Dieser Raum ist geschlossen. Bitte den Gastgeber, ihn zu öffnen.');
-  if (room.match) fail('In diesem Raum läuft gerade eine Runde. Versuch es gleich nochmal.');
+  // Neues Gerät oder neuer Browser: wer unter demselben Namen wegfiel, bekommt seinen Platz zurück
+  const away = room.players.find((p) => !p.bot && !p.screen && p.id !== HOST_ID && !p.online
+    && p.name.toLowerCase() === cleanName(profile?.name).toLowerCase());
+  if (away) {
+    Object.assign(away, { token, seen: now, online: true });
+    system(room, `${away.name} ist wieder da.`);
+    return away;
+  }
+  if (room.match) fail('In diesem Raum läuft gerade eine Runde. Wenn du dabei warst: gib denselben Namen ein und versuch es nach ein paar Sekunden nochmal.');
   if (seats(room) >= MAX_PLAYERS) fail(`Der Raum ist voll (${MAX_PLAYERS} Personen).`);
   const data = cleanProfile(profile, room.players.length, room.players);
   const id = `p${room.nextId++}`;
@@ -344,7 +352,8 @@ export function handle(room, id, msg, now, rnd) {
     case 'kick':
       hostOnly(id);
       const gone = find(room, String(msg.id));
-      if (gone?.token && gone.id !== HOST_ID) room.banned = [...(room.banned ?? []), gone.token].slice(-20);
+      // Wer nur die Verbindung verloren hat, darf später wiederkommen
+      if (gone?.token && gone.id !== HOST_ID && gone.online) room.banned = [...(room.banned ?? []), gone.token].slice(-20);
       leave(room, String(msg.id), 'wurde entfernt');
       return;
     case 'move': {

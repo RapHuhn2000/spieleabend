@@ -138,6 +138,14 @@ export function startHost({ room, fresh, onState, onStatus, onError, onFatal }) 
     }
   }, 100);
 
+  // Nach Funkloch oder Ruhezustand merkt die Vermittlung oft nichts: neu anmelden, die Verbindungen bleiben
+  const wake = () => {
+    if (closed || !peer || peer.destroyed || globalThis.document?.visibilityState === 'hidden') return;
+    if (peer.disconnected) peer.reconnect(); else peer.disconnect();
+  };
+  globalThis.addEventListener?.('online', wake);
+  globalThis.document?.addEventListener?.('visibilitychange', wake);
+
   open();
 
   return {
@@ -154,6 +162,8 @@ export function startHost({ room, fresh, onState, onStatus, onError, onFatal }) 
     close(notify) {
       if (notify) for (const conn of links.keys()) send(conn, { t: 'closed' });
       closed = true;
+      globalThis.removeEventListener?.('online', wake);
+      globalThis.document?.removeEventListener?.('visibilitychange', wake);
       clearInterval(beat);
       clearInterval(clock);
       clearTimeout(retry);

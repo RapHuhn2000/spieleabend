@@ -196,6 +196,7 @@ function onState(snapshot) {
     countdown(snapshot.match);
     showPodium(snapshot.match, snapshot.players);
     $('to-lobby').hidden = !session?.isHost;
+    renderManage(snapshot);
     $('again').hidden = !session?.isHost || !snapshot.match.state.over;
   } else {
     router.close();
@@ -203,6 +204,25 @@ function onState(snapshot) {
     closePodium();
     renderLobby(snapshot, send);
   }
+}
+
+// Gastgeber kann auch mitten im Spiel jemanden entfernen
+function renderManage(snapshot) {
+  const others = snapshot.players.filter((p) => !p.screen && p.id !== snapshot.me);
+  const box = $('manage');
+  box.hidden = !session?.isHost || !!session.local || !others.length;
+  if (box.hidden) return;
+  const off = others.filter((p) => !p.online);
+  $('manage-title').textContent = off.length ? `👥 Spieler verwalten – ${off.map((p) => p.name).join(', ')} offline` : '👥 Spieler verwalten';
+  $('manage-list').replaceChildren(...others.map((player) => {
+    const item = el('li', player.online ? 'player' : 'player off');
+    item.style.setProperty('--c', player.color);
+    const kick = el('button', 'btn', 'Entfernen');
+    kick.type = 'button';
+    kick.onclick = () => { if (confirm(`${player.name} aus der Runde entfernen?`)) send({ t: 'kick', id: player.id }); };
+    item.append(el('span', 'avatar', player.avatar), el('span', 'pname', player.name), el('span', 'tags', player.online ? '' : 'offline'), kick);
+    return item;
+  }));
 }
 
 // Online zählt nur der eigene Platz, am gemeinsamen Gerät alle Menschen
@@ -322,7 +342,9 @@ $('join-form').onsubmit = (event) => {
     $('error').textContent = 'Der Raumcode hat vier Zeichen, zum Beispiel K7QM.';
     return;
   }
-  guest(code, newToken(), false);
+  // War dieses Gerät schon in dem Raum, gehört ihm derselbe Platz
+  const old = store.get('localStorage', RESUME)?.guest;
+  guest(code, old?.code === code ? old.token : newToken(), false);
 };
 
 $('leave').onclick = () => {

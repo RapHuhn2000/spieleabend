@@ -524,3 +524,17 @@ test('Casino: Auszahlungen, Konto und verdeckte Karte', async () => {
   const dealt = g.action(s, 'p1', { type: 'deal', bet: 10 }, () => 0.4);
   assert.equal(g.view(dealt, 'p1').hand.p1.dealer.length, 1);
 });
+
+test('Raum: nach Verbindungsabbruch zurück auf den Platz, Entfernen ohne Sperre', async () => {
+  const { createRoom, join, handle, updatePresence } = await import('../js/core/room.js');
+  const room = createRoom('ABCD', { name: 'Gast' }, 'host-token-1', 0);
+  const anna = join(room, { name: 'Anna' }, 'token-anna-1', 0);
+  join(room, { name: 'Ben' }, 'token-ben-01', 0);
+  handle(room, 'p1', { t: 'start' }, 0, Math.random);
+  assert.throws(() => join(room, { name: 'Anna' }, 'token-neu-01', 1000), /läuft gerade/);
+  updatePresence(room, 60000);
+  assert.equal(join(room, { name: 'anna' }, 'token-neu-01', 60000).id, anna.id);
+  updatePresence(room, 200000);
+  handle(room, 'p1', { t: 'kick', id: anna.id }, 200000, Math.random);
+  assert.equal(room.banned.length, 0);
+});

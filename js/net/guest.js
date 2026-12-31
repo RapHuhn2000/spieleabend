@@ -80,9 +80,18 @@ export function joinHost({ code, token, profile, rejoin, onState, onStatus, onEr
     else if (now - heard >= HOST_SILENT_AFTER) again(0);
   }, PING_EVERY);
 
+  // Netz wieder da oder Handy aufgeweckt: sofort neu verbinden statt auf die Frist zu warten
+  const wake = () => {
+    if (!closed && globalThis.document?.visibilityState !== 'hidden' && Date.now() - heard > PING_EVERY * 2) again(0);
+  };
+  globalThis.addEventListener?.('online', wake);
+  globalThis.document?.addEventListener?.('visibilitychange', wake);
+
   function close(sayGoodbye) {
     if (sayGoodbye) send({ t: 'leave' });
     closed = true;
+    globalThis.removeEventListener?.('online', wake);
+    globalThis.document?.removeEventListener?.('visibilitychange', wake);
     clearInterval(beat);
     clearTimeout(retry);
     const old = peer;

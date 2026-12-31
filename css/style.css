@@ -1113,3 +1113,6 @@ img.cs-coin { width: 2.6rem; }
   body:not(.tv) #game[data-cat="karten"] .phasecard { zoom: 1.45; }
   body:not(.tv) #game[data-cat="karten"] .group .who { font-size: 1.15rem; }
 }
+.manage { margin-top: 14px; }
+.manage summary { display: inline-block; cursor: pointer; list-style: none; }
+.manage[hidden] { display: none; }
